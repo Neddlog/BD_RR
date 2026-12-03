@@ -1,0 +1,2620 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Реальная Рыбалка — Игра и База Знаний (BD_RR_v4)</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #1a1a1a; color: #eee;
+            margin: 0; padding: 20px;
+            min-height: 100vh;
+        }
+        .rf-layout { display: flex; gap: 20px; max-width: 1600px; margin: 0; width: 100%; align-items: flex-start; }
+        .rf-game-column { flex: 1; display: flex; flex-direction: column; min-width: 0; gap: 15px; }
+        .rf-chat-column {
+            width: 340px; flex-shrink: 0; background: #222; border: 1px solid #333;
+            border-radius: 12px; display: flex; flex-direction: column;
+            position: sticky; top: 20px; max-height: calc(100vh - 40px);
+            overflow: hidden;
+        }
+        .rf-chat-column.rf-hidden { display: none !important; }
+        .rf-chat-icon {
+            display: none; position: fixed; z-index: 900;
+            width: 56px; height: 56px; border-radius: 50%;
+            background: #f3c94d; border: 2px solid #14251e; cursor: grab;
+            font-size: 26px; line-height: 52px; text-align: center; user-select: none;
+            box-shadow: 0 8px 24px rgba(0,0,0,.5); padding: 0; touch-action: none;
+        }
+        .rf-chat-icon:active { cursor: grabbing; }
+        .rf-chat-icon:hover { transform: scale(1.06); }
+        .rf-chat-icon .rf-unread {
+            position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px;
+            border-radius: 11px; background: #e53935; color: #fff; font-size: 12px;
+            font-weight: 700; line-height: 22px; padding: 0 5px; display: none;
+        }
+        .rf-game-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .rf-actions-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .rf-refresh-btn { white-space: nowrap; }
+        .rf-db-badge {
+            font-size: 12px; padding: 4px 10px; border-radius: 20px; white-space: nowrap;
+            border: 1px solid rgba(243,201,77,.35); color: #f3c94d; background: rgba(243,201,77,.08);
+        }
+        .rf-db-badge-ok { color: #7ddc8f; border-color: rgba(125,220,143,.4); background: rgba(125,220,143,.08); }
+        .rf-db-badge-sync { color: #8fc7ff; border-color: rgba(143,199,255,.4); background: rgba(143,199,255,.08); }
+        .rf-db-badge-err { color: #ff8f8f; border-color: rgba(255,143,143,.4); background: rgba(255,143,143,.08); }
+        .rf-db-badge-pending { color: #ffd27d; border-color: rgba(255,210,125,.4); background: rgba(255,210,125,.1); }
+        .rf-actions-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .rf-btn {
+            padding: 8px 12px; border-radius: 8px; font-weight: 700;
+            font-size: 13px; cursor: pointer; border: 1px solid transparent;
+            transition: all .15s; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+        }
+        .rf-btn-secondary { background: transparent; color: #ccc; border-color: rgba(255,255,255,.2); }
+        .rf-btn-secondary:hover { background: rgba(255,255,255,.08); color: #fff; }
+        .rf-btn-primary { background: #f3c94d; color: #14251e; border-color: #f3c94d; }
+        .rf-btn-primary:hover { background: #ffdd71; }
+        .rf-slider-wrap { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #aaa; }
+        .rf-slider-wrap input[type="range"] { width: 120px; accent-color: #f3c94d; }
+        #rfSizeValue { min-width: 40px; text-align: right; color: #f3c94d; font-weight: 700; }
+        .rf-game-frame-wrap {
+            position: relative; width: 100%; max-width: 100%; aspect-ratio: 16 / 9;
+            min-width: 320px; min-height: 240px; background: #0b1712;
+            border: 1px solid rgba(243,201,77,.35); border-radius: 14px; overflow: hidden;
+            box-shadow: 0 18px 55px rgba(0,0,0,.3); resize: both; overflow: auto; flex-shrink: 0;
+        }
+        .rf-game-frame-wrap::-webkit-resizer { background: transparent; }
+        .rf-game-frame { display: block; width: 100%; height: 100%; border: 0; }
+        html.rf-scroll-locked, body.rf-scroll-locked { overflow: hidden !important; overscroll-behavior: none; }
+        .rf-tabs-section {
+            background: #222; border: 1px solid #333; border-radius: 12px;
+            display: flex; flex-direction: column; overflow: hidden;
+            height: 600px; min-height: 300px; max-height: 90vh; resize: vertical; flex-shrink: 0;
+        }
+        .rf-tabs-section::-webkit-resizer { background: transparent; }
+        .rf-tabs-header {
+            display: flex; background: #2a2a2a; border-bottom: 1px solid #333;
+            overflow-x: auto; align-items: center; flex-shrink: 0;
+        }
+        .rf-tab-btn {
+            flex: 1; padding: 12px; background: transparent; border: none;
+            color: #888; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent;
+            transition: all 0.2s; white-space: nowrap;
+        }
+        .rf-tab-btn:hover { color: #ccc; background: rgba(255,255,255,0.03); }
+        .rf-tab-btn.active { color: #f3c94d; border-bottom-color: #f3c94d; background: rgba(243,201,77,0.05); }
+        .rf-tab-content { flex: 1; padding: 15px; overflow-y: auto; display: none; }
+        .rf-tab-content.active { display: block; }
+        .rf-toolbar {
+            display: flex; justify-content: space-between; align-items: center;
+            gap: 10px; margin-bottom: 15px; flex-wrap: wrap;
+            position: sticky; top: -15px; background: #222; padding: 5px 0; z-index: 10;
+        }
+        .rf-search-input {
+            flex: 1; min-width: 200px; background: #1a1a1a; border: 1px solid #444;
+            color: #fff; padding: 10px 14px; border-radius: 8px; outline: none; font-size: 14px;
+        }
+        .rf-search-input:focus { border-color: #f3c94d; }
+        body.rf-viewer [onclick^="openForm"], body.rf-viewer .rf-pit-form { display: none !important; } body.rf-viewer [onclick^="saveForm"], body.rf-viewer [onclick^="addPit"], body.rf-viewer [onclick^="delPit"], body.rf-viewer .rf-edit-btn, body.rf-viewer .rf-mini-edit { display: none !important; }
+        #rfGameContainer.rf-collapsed { height: 0 !important; min-height: 0 !important; overflow: hidden; border: none; padding: 0; margin: 0; visibility: hidden; }
+        .rf-game-frame-wrap.rf-collapsed { height: 0 !important; min-height: 0 !important; overflow: hidden; border: none; padding: 0; margin: 0; visibility: hidden; }
+        .rf-check-list { max-height: 260px; overflow-y: auto; background: #262626; border: 1px solid #444; border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+        .rf-check-item { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+        .rf-check-item:hover { background: #333; }
+        .rf-check-item input { accent-color: #f3c94d; width: 16px; height: 16px; }
+
+        .rf-check-list { max-height: 260px; overflow-y: auto; background: #262626; border: 1px solid #444; border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+        .rf-check-item { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+        .rf-check-item:hover { background: #333; }
+        .rf-check-item input { accent-color: #f3c94d; width: 16px; height: 16px; }
+
+        .rf-search-wrap { position: relative; flex: 1; min-width: 200px; display: flex; }
+        .rf-search-wrap .rf-search-input { flex: 1; min-width: 0; padding-right: 34px; }
+        .rf-clear-btn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; border: none; border-radius: 50%; background: transparent; color: #888; font-size: 15px; line-height: 20px; text-align: center; cursor: pointer; padding: 0; display: none; }
+        .rf-clear-btn:hover { color: #fff; background: #444; }
+        .rf-dropdown { position: relative; display: inline-block; }
+        .rf-dropdown-content {
+            display: none; position: absolute; right: 0; top: 100%; margin-top: 5px;
+            background: #2a2a2a; min-width: 160px; box-shadow: 0 8px 16px rgba(0,0,0,0.5);
+            border: 1px solid #444; border-radius: 8px; z-index: 20; overflow: hidden;
+        }
+        .rf-dropdown:hover .rf-dropdown-content { display: block; }
+        .rf-dropdown-content a { color: #ccc; padding: 10px 15px; text-decoration: none; display: block; cursor: pointer; font-size: 13px; transition: background 0.2s; }
+        .rf-dropdown-content a:hover { background: #444; color: #fff; }
+        .rf-sort-select { background: #2a2a2a; color: #eee; border: 1px solid #444; border-radius: 8px; padding: 8px 10px; font-size: 13px; outline: none; cursor: pointer; }
+        .rf-sort-select:focus { border-color: #666; }
+        .rf-sort-select { background: #2a2a2a; color: #eee; border: 1px solid #444; border-radius: 8px; padding: 8px 10px; font-size: 13px; outline: none; cursor: pointer; }
+        .rf-sort-select:focus { border-color: #666; }
+        .rf-urlbar { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: #1e1e1e; border-bottom: 1px solid #333; }
+        .rf-url-input { flex: 1; background: #2a2a2a; color: #eee; border: 1px solid #444; border-radius: 8px; padding: 8px 12px; font-size: 13px; outline: none; }
+        .rf-url-input:focus { border-color: #666; }
+
+        .rf-data-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+        .rf-card { background: #2a2a2a; border: 1px solid #444; border-radius: 10px; overflow: hidden; transition: border-color 0.2s; }
+        .rf-card:hover { border-color: #666; }
+        .rf-card-header { padding: 15px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: #2f2f2f; user-select: none; }
+        .rf-card-header:hover { background: #353535; }
+        .rf-card-title { color: #f3c94d; font-weight: 700; font-size: 16px; margin: 0; }
+        .rf-card-stats { font-size: 12px; color: #aaa; margin-top: 4px; }
+        .rf-card-body { display: none; padding: 15px; border-top: 1px solid #444; background: #252525; font-size: 13px; }
+        .rf-card.expanded .rf-card-body { display: block; }
+        .rf-card.expanded .rf-card-header { background: #333; border-bottom: 1px solid #444; }
+        .rf-detail-group { margin-bottom: 12px; }
+        .rf-detail-label { color: #888; font-size: 11px; text-transform: uppercase; margin-bottom: 4px; }
+        .rf-tag {
+            display: inline-block; background: #333; color: #ccc;
+            padding: 3px 8px; border-radius: 4px; font-size: 12px;
+            margin: 2px 4px 2px 0; border: 1px solid #444;
+        }
+        .rf-tag.bait { background: rgba(76, 175, 80, 0.15); color: #81c784; border-color: rgba(76, 175, 80, 0.3); }
+        .rf-tag.fish { background: rgba(33, 150, 243, 0.15); color: #64b5f6; border-color: rgba(33, 150, 243, 0.3); }
+        .rf-tag.loc { background: rgba(243, 201, 77, 0.15); color: #f3c94d; border-color: rgba(243, 201, 77, 0.3); }
+        .rf-edit-btn {
+            background: transparent; border: 1px solid #555; color: #aaa;
+            padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 11px;
+            display: inline-flex; align-items: center; gap: 4px;
+        }
+        .rf-edit-btn:hover { background: #444; color: #fff; }
+        .rf-loc-block { margin-bottom: 15px; border: 1px solid #444; border-radius: 10px; overflow: hidden; }
+        .rf-loc-header {
+            background: #2f2f2f; padding: 15px; font-weight: 700; color: #f3c94d;
+            font-size: 16px; cursor: pointer; display: flex; justify-content: space-between;
+        }
+        .rf-loc-body { display: none; background: #252525; padding: 15px; }
+        .rf-loc-block.open .rf-loc-body { display: block; }
+        .rf-spot-block { margin-bottom: 10px; border: 1px solid #333; border-radius: 8px; background: #2a2a2a; overflow: hidden; }
+        .rf-spot-header { padding: 12px 15px; background: #222; cursor: pointer; display: flex; justify-content: space-between; font-weight: 600; color: #eee; }
+        .rf-spot-body { display: none; padding: 15px; font-size: 13px; border-top: 1px solid #333; }
+        .rf-spot-block.open .rf-spot-body { display: block; }
+        .rf-chat-header { padding: 15px; background: #2a2a2a; border-bottom: 1px solid #333; font-weight: 700; color: #f3c94d; display: flex; justify-content: space-between; flex-shrink: 0; }
+        .rf-chat-messages { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; font-size: 14px; }
+        .rf-chat-msg .author { color: #4caf50; font-weight: 600; font-size: 12px; }
+        .rf-chat-msg .text { color: #ddd; }
+        .rf-chat-msg.is-me .author { color: #2196f3; }
+        .rf-chat-msg .replyto { display: block; color: #888; font-size: 11px; font-style: italic; margin-bottom: 2px; }
+        .rf-chat-input-wrap { padding: 15px; background: #2a2a2a; border-top: 1px solid #333; display: flex; gap: 8px; flex-shrink: 0; }
+        .rf-chat-input-wrap input { flex: 1; background: #1a1a1a; border: 1px solid #444; color: #fff; padding: 10px; border-radius: 6px; }
+        .rf-chat-input-wrap button { background: #f3c94d; color: #14251e; border: none; padding: 0 16px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+        .rf-chat-body { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+        .rf-chat-header-btns { display: flex; gap: 6px; }
+        .rf-chat-header-btns button {
+            background: transparent; border: none; color: #888; font-size: 15px;
+            cursor: pointer; padding: 0 4px; line-height: 1;
+        }
+        .rf-chat-header-btns button:hover { color: #f3c94d; }
+        .rf-chat-column.rf-collapsed .rf-chat-body { display: none; }
+        .rf-chat-column.rf-floated {
+        position: fixed; top: 20px; max-height: calc(100vh - 40px);
+         z-index: 500; box-shadow: 0 12px 40px rgba(0,0,0,.6);
+        resize: both; overflow: hidden; min-width: 280px; max-width: 640px; min-height: 240px;
+        }
+
+        .rf-chat-msg .time { color: #666; font-weight: 400; font-size: 11px; }
+        .rf-chat-system { color: #e0a24d; font-size: 12px; text-align: center; }
+        .rf-msg-del { background: none; border: none; color: #ff8a80; cursor: pointer; font-size: 11px; margin-left: 6px; padding: 0; }
+        .rf-msg-del:hover { color: #ff5252; }
+        #rfChatClearBtn { color: #ff8a80; }
+        .rf-online-toggle { cursor: pointer; text-decoration: underline dotted rgba(243,201,77,.6); text-underline-offset: 3px; }
+        .rf-online-toggle:hover { color: #ffe9a8; }
+        .rf-online-popup { position: fixed; top: 60px; left: 14px; z-index: 60; min-width: 250px; max-width: 320px;
+            background: #262b33; border: 1px solid #3a4150; border-radius: 10px; padding: 8px 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+        .rf-online-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 5px 2px; font-size: 13px; border-bottom: 1px solid #31363f; cursor: pointer; }
+        .rf-online-row:last-child { border-bottom: none; }
+        .rf-online-row:hover { background: rgba(255,213,74,.08); }
+        .rf-online-nick { color: #f3c94d; font-weight: 700; }
+        .rf-online-since { color: #8b93a1; font-size: 12px; white-space: nowrap; }
+        .rf-online-empty { color: #8b93a1; font-size: 13px; padding: 4px 2px; }
+        .rf-collapsed .rf-online-popup { display: none !important; }
+        .rf-modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8); z-index: 1000;
+            display: none; align-items: center; justify-content: center; padding: 20px;
+        }
+        .rf-modal-overlay.active { display: flex; }
+        .rf-modal {
+            background: #2a2a2a; border: 1px solid #444; border-radius: 12px;
+            width: 100%; max-width: 700px; max-height: 90vh; display: flex; flex-direction: column;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+        .rf-modal-header { padding: 15px 20px; border-bottom: 1px solid #444; display: flex; justify-content: space-between; align-items: center; }
+        .rf-modal-header h3 { margin: 0; color: #f3c94d; font-size: 18px; }
+        .rf-modal-close { background: none; border: none; color: #888; font-size: 20px; cursor: pointer; }
+        .rf-modal-close:hover { color: #fff; }
+        .rf-modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+        .rf-form-group { margin-bottom: 15px; }
+        .rf-form-group label { display: block; margin-bottom: 5px; color: #aaa; font-size: 13px; }
+        .rf-input {
+            width: 100%; background: #1a1a1a; border: 1px solid #444; color: #fff;
+            padding: 10px; border-radius: 6px; outline: none; font-family: inherit; font-size: 14px;
+        }
+        .rf-input:focus { border-color: #f3c94d; }
+        select.rf-input { height: auto; padding: 8px; }
+        select[multiple].rf-input { height: 120px; }
+        .rf-modal-footer { padding: 15px 20px; border-top: 1px solid #444; display: flex; justify-content: flex-end; gap: 10px; }
+        .rf-spot-row, .rf-catch-row {
+            display: grid; gap: 10px;
+            background: #222; padding: 10px; border-radius: 6px; margin-bottom: 10px;
+            border: 1px solid #333; align-items: start;
+        }
+        .rf-spot-row { grid-template-columns: 1fr 1fr 1fr 40px; }
+        .rf-catch-row { grid-template-columns: 1fr 1fr 1fr 40px; }
+        .rf-locspot-row { grid-template-columns: 1fr 40px; }
+        .rf-spot-row .rf-input, .rf-catch-row .rf-input, .rf-locspot-row .rf-input { margin-bottom: 0; }
+        .rf-remove-row { background: #c62828; color: #fff; border: none; border-radius: 6px; cursor: pointer; padding: 10px; font-weight: 700; }
+        .rf-remove-row:hover { background: #e53935; }
+        .rf-fishline { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+        .rf-goto { cursor: pointer; }
+        .rf-goto:hover { text-decoration: underline; filter: brightness(1.25); }
+        .rf-mini-edit {
+            background: transparent; border: 1px solid rgba(255,255,255,.25); color: #ccc;
+            border-radius: 6px; cursor: pointer; padding: 2px 8px; font-size: 12px; margin-left: auto;
+            transition: all .15s;
+        }
+        .rf-mini-edit:hover { background: rgba(243,201,77,.15); color: #f3c94d; border-color: #f3c94d; }
+        .rf-add-fish-btn { font-size: 12px; padding: 6px 10px; }
+        .rf-pit-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .rf-pit-modal { background: #232323; border: 1px solid #444; border-radius: 10px; width: 560px; max-width: 95vw; max-height: 90vh; display: flex; flex-direction: column; }
+        .rf-pit-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid #333; flex-shrink: 0; }
+        .rf-pit-head h3 { margin: 0; color: #f3c94d; font-size: 16px; }
+        .rf-pit-body { padding: 14px 18px; overflow-y: auto; flex: 1; }
+        .rf-pit-item { display: flex; gap: 10px; padding: 10px; background: #2a2a2a; border: 1px solid #333; border-radius: 8px; margin-bottom: 10px; }
+        .rf-pit-thumb { width: 86px; height: 86px; object-fit: cover; border-radius: 6px; cursor: pointer; flex-shrink: 0; }
+        .rf-pit-info { flex: 1; min-width: 0; }
+        .rf-pit-name { font-weight: 700; color: #eee; }
+        .rf-pit-note { color: #aaa; font-size: 13px; margin-top: 3px; white-space: pre-wrap; }
+        .rf-pit-actions { margin-top: 6px; display: flex; gap: 6px; }
+        .rf-pit-form { padding: 14px 18px; border-top: 1px solid #333; flex-shrink: 0; }
+        .rf-pit-form .rf-input { width: 100%; margin-bottom: 8px; box-sizing: border-box; }
+        .rf-pit-file-row { display: flex; gap: 8px; align-items: center; }
+        .rf-pit-file-row input[type=file] { color: #aaa; font-size: 12px; }
+        .rf-pit-preview { max-height: 120px; border-radius: 6px; margin-top: 8px; }
+        .rf-imgview-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.85); z-index: 3000; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 20px; }
+        .rf-imgview { max-width: 92vw; max-height: 90vh; display: flex; flex-direction: column; gap: 8px; }
+        .rf-imgview img { max-width: 88vw; max-height: 76vh; object-fit: contain; border-radius: 8px; }
+        .rf-imgview-cap { color: #f3c94d; font-weight: 700; text-align: center; }
+        .rf-reply-bar { display: none; align-items: center; justify-content: space-between; padding: 6px 15px; background: #333; border-top: 1px solid #444; color: #f3c94d; font-size: 12px; flex-shrink: 0; }
+        .rf-reply-bar button { background: none; border: none; color: #aaa; cursor: pointer; font-size: 13px; }
+        @media (max-width: 900px) {
+            .rf-layout { flex-direction: column; }
+            .rf-chat-column { width: 100%; position: static; max-height: none; height: 400px; }
+            .rf-spot-row, .rf-catch-row, .rf-locspot-row { grid-template-columns: 1fr; }
+        }
+        .rf-login-overlay { position: fixed; inset: 0; background: #14171c; z-index: 10000; display: flex; align-items: center; justify-content: center; }
+        .rf-login-overlay.rf-login-hidden { display: none; }
+        .rf-login-card { background: #1f242b; border: 1px solid #3a4150; border-radius: 14px; padding: 28px 26px; width: 330px; max-width: 92vw; color: #e8e8e8; }
+        .rf-login-card h2 { margin: 0 0 6px; font-size: 20px; color: #ffd54a; }
+        .rf-login-card p { margin: 0 0 6px; font-size: 12px; color: #9aa3ad; line-height: 1.5; }
+        .rf-login-card label { display: block; font-size: 12px; color: #9aa3ad; margin: 12px 0 4px; }
+        .rf-login-card input { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 8px; border: 1px solid #3a4150; background: #171b20; color: #fff; font-size: 14px; }
+        .rf-login-card button[type="submit"] { width: 100%; margin-top: 14px; padding: 10px; border-radius: 8px; border: none; background: #ffd54a; color: #14171c; font-weight: 700; cursor: pointer; font-size: 14px; }
+        .rf-login-card button[type="submit"]:disabled { opacity: .6; cursor: wait; }
+        .rf-login-err { color: #ff8a80; font-size: 12px; min-height: 16px; margin-top: 8px; }
+        .rf-login-demo { display: none; margin-top: 12px; text-align: center; }
+        .rf-login-demo button { background: none; border: 1px solid #3a4150; color: #9aa3ad; border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 12px; }
+    </style>
+</head>
+<body>
+<script>
+/* === RF EARLY ERROR TRAP: всегда первым === */
+(function () {
+    function show(msg) {
+        try {
+            var el = document.getElementById('rfLoginErr');
+            if (el && el.textContent === '') el.textContent = msg;
+        } catch (e) {}
+        try {
+            var b = document.getElementById('rfErrBanner');
+            if (!b) {
+                b = document.createElement('div');
+                b.id = 'rfErrBanner';
+                b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#b3261e;color:#fff;font:13px/1.4 sans-serif;padding:8px 12px;white-space:pre-wrap;';
+                (document.body || document.documentElement).appendChild(b);
+            }
+            b.textContent = msg;
+        } catch (e) {}
+    }
+    window.addEventListener('error', function (e) {
+        show('Ошибка страницы: ' + ((e && e.message) || 'неизвестная') + (e && e.lineno ? ' (строка ' + e.lineno + ')' : ''));
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+        show('Ошибка (promise): ' + ((e && e.reason && e.reason.message) || (e && e.reason) || 'неизвестная'));
+    });
+    window.rfEarlyTrapActive = true;
+    // Если через 6 секунд вход не привязан — сообщаем об этом прямо, без молчаливого зависания
+    setTimeout(function () {
+        var form = document.getElementById('rfLoginForm');
+        var ov = document.getElementById('rfLoginOverlay');
+        if (form && ov && !ov.classList.contains('rf-login-hidden')) {
+            try {
+                var bound = form.getAttribute('data-rf-bound') === '1';
+                var logged = false;
+                try { logged = !!firebase.auth().currentUser; } catch (e2) {}
+                if (!bound && !logged) show('Код входа не привязался. Проверьте доступ к gstatic.com и обновите страницу.');
+            } catch (e) {}
+        }
+    }, 6000);
+})();
+</script>
+
+<div class="rf-layout">
+    <div class="rf-game-column">
+        <div class="rf-game-actions">
+            <div class="rf-actions-left">
+                <button class="rf-btn rf-btn-secondary" id="rfShrink" type="button">− Меньше</button>
+                <button class="rf-btn rf-btn-secondary" id="rfGrow" type="button">+ Больше</button>
+                <button class="rf-btn rf-btn-secondary" id="rfReset" type="button">↺ Сброс</button>
+                <button class="rf-btn rf-btn-secondary" id="rfCollapseFrame" type="button" title="Свернуть фрейм игры">↕ Свернуть</button>
+                <div class="rf-slider-wrap">
+                    <label for="rfSizeSlider">Размер:</label>
+                    <input type="range" id="rfSizeSlider" min="10" max="100" value="100" step="1">
+                    <span id="rfSizeValue">100%</span>
+                </div>
+                <button class="rf-btn rf-btn-secondary rf-refresh-btn" id="rfRefreshFrame" type="button" title="Обновить страницу игры">⟳ Обновить</button>
+                <span class="rf-db-badge" id="rfDbBadge" title="Статус базы знаний">База: локальная</span>
+                <button class="rf-btn rf-btn-secondary" id="rfSyncFromCloud" type="button" title="Загрузить данные из облака в локальную копию">⟲ Синхронизация с БД</button>
+                <button class="rf-btn rf-btn-secondary" id="rfBackupBtn" type="button" title="Скачать резервную копию базы (JSON)" style="display:none">💾 Копия</button>
+                <button class="rf-btn rf-btn-secondary" id="rfRestoreBtn" type="button" title="Восстановить базу из файла копии" style="display:none">♻ Восстановить</button>
+                <button class="rf-btn rf-btn-secondary" id="rfRequestsBtn" type="button" title="Управление ролями участников" style="display:none">👥 Роли</button>
+
+                <button class="rf-btn rf-btn-secondary" id="rfLogoutBtn" type="button" title="Выйти из аккаунта">Выход</button>
+            </div>
+            <div class="rf-actions-right"></div>
+        </div>
+<div class="rf-urlbar">
+    <input type="text" class="rf-url-input" id="rfUrlInput" placeholder="Адрес страницы игры" spellcheck="false">
+    <button class="rf-btn rf-btn-primary" id="rfUrlGo" type="button">ОК</button>
+    <button class="rf-btn rf-btn-secondary" id="rfUrlDefault" type="button">По умолчанию</button>
+</div>
+
+        <div class="rf-game-frame-wrap" id="rfGameContainer">
+            <iframe allow="fullscreen; autoplay" allowfullscreen class="rf-game-frame" id="rfGameFrame" src="https://realfishingsimulator.com/play/" title="Реальная Рыбалка"></iframe>
+        </div>
+
+        <div class="rf-tabs-section" id="rfTabsSection">
+            <div class="rf-tabs-header">
+                <button class="rf-tab-btn active" data-tab="baits">🐛 Наживки</button>
+                <button class="rf-tab-btn" data-tab="lures">🎣 Блесны</button>
+                <button class="rf-tab-btn" data-tab="fish">🐟 Рыбы</button>
+                <button class="rf-tab-btn" data-tab="locations">📍 Локации</button>
+            </div>
+            <div class="rf-tab-content active" id="tab-baits">
+                <div class="rf-toolbar">
+                    <input type="text" class="rf-search-input" id="searchBaits" placeholder="Поиск по наживкам...">
+<button class="rf-btn rf-btn-primary" onclick="openForm('bait')">+ Добавить наживку</button>
+                </div>
+                <div class="rf-data-grid" id="rfBaitsGrid"></div>
+            </div>
+            <div class="rf-tab-content" id="tab-lures">
+                <div class="rf-toolbar">
+<input type="text" class="rf-search-input" id="searchLures" placeholder="Поиск по блеснам...">
+<button class="rf-btn rf-btn-primary" onclick="openForm('lure')">+ Добавить блесну</button>
+                </div>
+                <div class="rf-data-grid" id="rfLuresGrid"></div>
+            </div>
+            <div class="rf-tab-content" id="tab-fish">
+                <div class="rf-toolbar">
+<input type="text" class="rf-search-input" id="searchFish" placeholder="Поиск по названию рыбы...">
+<button class="rf-btn rf-btn-primary" onclick="openForm('fish')">+ Добавить рыбу</button>
+                </div>
+                <div class="rf-data-grid" id="rfFishGrid"></div>
+            </div>
+            <div class="rf-tab-content" id="tab-locations">
+                <div class="rf-toolbar">
+<input type="text" class="rf-search-input" id="searchLocations" placeholder="Поиск по локациям...">
+<button class="rf-btn rf-btn-primary" onclick="openForm('location')">+ Добавить локацию</button>
+                </div>
+                <div id="rfLocationsContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="rf-chat-column" id="rfChatColumn">
+        <div class="rf-chat-header" id="rfChatHeader">
+            <span>💬 Чат команды · <span id="rfChatOnline" class="rf-online-toggle" title="Кто онлайн и время входа">Онлайн: …</span></span>
+            <span class="rf-chat-header-btns">
+                <button type="button" id="rfChatClearBtn" title="Очистить весь чат (только модератор)" style="display:none">🧹</button>
+                <button type="button" id="rfChatFloatBtn" title="Открепить чат (сделать плавающим)">⇱</button>
+                <button type="button" id="rfChatCollapseBtn" title="Свернуть / развернуть">−</button>
+            </span>
+        </div>
+        <div class="rf-chat-body" id="rfChatBody">
+            <div class="rf-chat-messages" id="rfChatMessages"></div>
+            <div class="rf-reply-bar" id="rfReplyBar">
+                <span id="rfReplyText"></span>
+                <button type="button" id="rfReplyCancel" title="Отменить ответ">✕</button>
+            </div>
+            <div class="rf-chat-input-wrap">
+                <input type="text" id="rfChatInput" placeholder="Написать..." autocomplete="off">
+                <button type="button" id="rfChatSend">➤</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="rf-modal-overlay" id="rfModal">
+    <div class="rf-modal">
+        <div class="rf-modal-header">
+            <h3 id="modalTitle">Редактирование</h3>
+            <button class="rf-modal-close" onclick="closeModal()">✕</button>
+        </div>
+        <div class="rf-modal-body" id="modalBody"></div>
+        <div class="rf-modal-footer">
+            <button class="rf-btn rf-btn-secondary" onclick="closeModal()">Отмена</button>
+            <button class="rf-btn rf-btn-primary" onclick="saveForm()">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<div class="rf-login-overlay" id="rfLoginOverlay">
+    <div class="rf-login-card">
+        <h2>🎣 Реальная Рыбалка</h2>
+        <p>База знаний и чат команды доступны только участникам. Войдите с выданным вам логином и паролем.</p>
+        <form id="rfLoginForm">
+            <label for="rfLoginEmail">Логин (email)</label>
+            <input type="email" id="rfLoginEmail" autocomplete="username" placeholder="fischer@team.local">
+            <label for="rfLoginPass">Пароль</label>
+            <input type="password" id="rfLoginPass" autocomplete="current-password" placeholder="••••••••">
+            <div class="rf-login-err" id="rfLoginErr"></div>
+            <button type="submit">Войти</button>
+        </form>
+        <div class="rf-login-demo" id="rfLoginDemoWrap">
+            <button type="button" id="rfLoginDemo">Продолжить в демо-режиме (без входа)</button>
+        </div>
+    </div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+/* ==============================================
+   1. БАЗА ДАННЫХ И СИСТЕМА ХРАНЕНИЯ
+   ============================================== */
+const initialDB = {
+    baits: [
+        "Живец", "Мясо", "Червь", "Мотыль", "Опарыш", "Икра", "Муха", "Жук", "Кузнечик",
+        "Кукуруза", "Макуха", "Боил", "Горошек", "Хлеб", "Перловка", "Ручейник", "Короед",
+        "Ракушка", "Мидия", "Креветка", "Моллюск", "Лягушка", "Устрица", "Нереис"
+    ],
+    lures: [
+        "Ф.рака", "Ф.рыбы", "К.живец", "К.краба", "Минога", "Кальмар", "М.еж", "М.осьминога", "М.тридакны"
+    ],
+    locations: [
+        { name: "Дедушкин пруд", spots: ["Озеро", "У камней", "Кувшинки"] },
+        { name: "Днепр", spots: ["Мостики", "Вырва", "о.Хортица"] },
+        { name: "Десна", spots: ["Разлив", "Заплавье", "Поворот"] },
+        { name: "Азовское море", spots: ["Глина", "Центральный пляж", "Коса"] },
+        { name: "Днестр", spots: ["Поворот", "Облака", "Гладь"] },
+        { name: "Нева", spots: ["Мост", "Набережная", "Закат"] },
+        { name: "Волга", spots: ["Берёзки", "Волнение", "Море"] },
+        { name: "Байкал", spots: ["Скалы", "Лес", "Зеркало"] },
+        { name: "Амазонка", spots: ["Залив", "Деревня", "Протока"] },
+        { name: "Нил", spots: ["Мираж", "Пески", "Парус"] },
+        { name: "Лабынкыр", spots: ["Сосны", "Центр озера", "Низкая облачность"] },
+        { name: "Миссисипи", spots: ["Течение", "Спокойствие", "Поворот"] },
+        { name: "Филиппины", spots: ["Сулу", "о.Миндоро", "о.Минданао", "Пальмовый пляж", "Открытая вода"] },
+        { name: "Мадагаскар", spots: ["риф Тулеар", "Пангаланес", "Нуси-Бураха", "Нуси-Бе"] },
+        { name: "Норвегия", spots: ["Фьорды", "Лофотены", "Китовая бухта"] }
+    ],
+    fish: [
+        {
+            id: "f1", name: "Рак", weight: "0.55",
+            spots: [
+                { location: "Дедушкин пруд", spot: "У камней", baits: ["Живец", "Мясо", "Червь", "Мотыль", "Опарыш"] },
+                { location: "Дедушкин пруд", spot: "Кувшинки", baits: ["Живец", "Ф.рака", "Червь", "Мотыль", "Опарыш"] }
+            ]
+        },
+        {
+            id: "f2", name: "Лягушка", weight: "0.25",
+            spots: [
+                { location: "Дедушкин пруд", spot: "У камней", baits: ["Икра", "Муха", "Жук", "Червь", "Мотыль"] },
+                { location: "Днепр", spot: "Мостики", baits: ["Муха", "Жук", "Червь", "Мотыль", "Опарыш"] }
+            ]
+        },
+        {
+            id: "f3", name: "Карась", weight: "4",
+            spots: [
+                { location: "Дедушкин пруд", spot: "Озеро", baits: ["Боил", "Хлеб", "Перловка", "Кукуруза", "Мотыль"] },
+                { location: "Днепр", spot: "Мостики", baits: ["Червь", "Хлеб", "Перловка", "Кукуруза", "Мотыль", "Опарыш", "Боил"] }
+            ]
+        },
+        {
+            id: "f4", name: "Окунь", weight: "3",
+            spots: [
+                { location: "Дедушкин пруд", spot: "Озеро", baits: ["Живец", "Мотыль", "Опарыш", "Короед", "Моллюск"] },
+                { location: "Днепр", spot: "Мостики", baits: ["Червь", "Мотыль", "Опарыш", "Живец"] }
+            ]
+        },
+        {
+            id: "f5", name: "Щука", weight: "18",
+            spots: [
+                { location: "Днепр", spot: "Мостики", baits: ["Лягушка", "Живец"] },
+                { location: "Десна", spot: "Разлив", baits: ["Живец", "Лягушка"] }
+            ]
+        },
+        {
+            id: "f6", name: "Карп", weight: "40",
+            spots: [
+                { location: "Дедушкин пруд", spot: "Озеро", baits: ["Макуха", "Боил", "Перловка", "Кукуруза", "Моллюск"] },
+                { location: "Днепр", spot: "Мостики", baits: ["Червь", "Перловка", "Кукуруза", "Боил"] }
+            ]
+        }
+    ]
+};
+
+let db;
+try { db = JSON.parse(localStorage.getItem('rfDatabase')) || null; } catch (e) { db = null; }
+if (db && typeof db === 'object' && db.database && db.database.v) db = db.database.v;
+if (typeof db === 'string') { try { db = JSON.parse(db); } catch (e2) { db = null; } }
+if (!db || typeof db !== 'object') db = initialDB;
+if (!Array.isArray(db.fish)) db.fish = (db.fish && typeof db.fish === 'object') ? Object.keys(db.fish).map(k => { const f = db.fish[k]; if (!f.id) f.id = k; return f; }) : JSON.parse(JSON.stringify(initialDB.fish));
+if (!Array.isArray(db.locations)) db.locations = (db.locations && typeof db.locations === 'object') ? Object.keys(db.locations).map(k => db.locations[k]) : JSON.parse(JSON.stringify(initialDB.locations));
+if (!Array.isArray(db.baits)) db.baits = (db.baits && typeof db.baits === 'object') ? Object.keys(db.baits).map(k => db.baits[k]) : initialDB.baits.slice();
+if (!Array.isArray(db.lures)) db.lures = (db.lures && typeof db.lures === 'object') ? Object.keys(db.lures).map(k => db.lures[k]) : initialDB.lures.slice();
+if (!db.pits) db.pits = {};
+if (!localStorage.getItem('rfDatabase')) {
+    localStorage.setItem('rfDatabase', JSON.stringify(db));
+}
+function saveDB() {
+    localStorage.setItem('rfDatabase', JSON.stringify(db));
+}
+
+/* === FIREBASE: ОБЩИЙ КОНФИГ (один на чат и базу знаний) ===
+   Вход по логину и паролю (Authentication -> Email/Password).
+   Аккаунты создаёт администратор в консоли: Authentication -> Users -> Add user.
+   Правила Realtime Database (вкладка Rules):
+      { "rules": {
+          ".read": "auth != null",
+          ".write": "auth != null"
+      } }
+   ============================================== */
+const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyBcMwHo6VCdNv4xZFjAyuG0q9JGTFyOxTI",
+    authDomain: "real-fishing-team.firebaseapp.com",
+    databaseURL: "https://real-fishing-team-default-rtdb.firebaseio.com",
+    projectId: "real-fishing-team",
+    appId: "1:403900270180:web:30e3d22aa349f096b64171"
+};
+const fbConfigAvailable = FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey.indexOf('ВАШ') === -1;
+/* === РОЛИ УЧЁТНЫХ ЗАПИСЕЙ ===
+   admin  — редактирование базы + модерация чата
+   editor — редактирование базы, без модерации чата
+   viewer — только просмотр базы и чат, без модерации
+   Кого нет в списке — viewer по умолчанию. */
+const USER_ROLES = {
+    'neddlog@priboj.fish': 'admin',
+    'admin@priboj.fish': 'admin',
+    'editor@priboj.fish': 'editor',
+    'user@priboj.fish': 'viewer'
+    // 'рыбак@priboj.fish': 'editor',
+    // 'гость@priboj.fish': 'viewer'
+};
+let rfMyEmail = null;
+let rfMyUid = null;
+const rfCloudRoles = {};   // роли из облака: { uid: 'admin'|'editor'|'viewer' }
+let rfRoleLoaded = false;  // облако уже ответило по роли текущего пользователя
+function rfGetRole() {
+    if (rfMyUid && rfRoleLoaded) {
+        const r = rfCloudRoles[rfMyUid];
+        return (r === 'admin' || r === 'editor' || r === 'viewer') ? r : 'viewer';
+    }
+    // Облако ещё не ответило (или офлайн) — запасной список по email
+    if (!rfMyEmail) return 'viewer';
+    const e = String(rfMyEmail).toLowerCase();
+    const key = Object.keys(USER_ROLES).find(k => k.toLowerCase() === e);
+    return key ? USER_ROLES[key] : 'viewer';
+}
+function rfIsAdmin() { return rfGetRole() === 'admin'; }
+function rfCanEdit() { const r = rfGetRole(); return r === 'admin' || r === 'editor'; }
+function rfApplyRoleUI() {
+    document.body.classList.toggle('rf-viewer', !rfCanEdit());
+    const admin = rfIsAdmin();
+    ['rfBackupBtn', 'rfRestoreBtn', 'rfRequestsBtn'].forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.style.display = admin ? '' : 'none';
+    });
+}
+function ensureFirebaseInit() {
+    if (typeof firebase === 'undefined') return false;
+    if (!firebase.apps.length) {
+        try { firebase.initializeApp(FIREBASE_CONFIG); } catch (e) { console.warn('Firebase init:', e); return false; }
+    }
+    return true;
+}
+
+/* ==============================================
+   2. ЛОГИКА РАЗМЕРА ИГРЫ И СОХРАНЕНИЕ
+   ============================================== */
+const container = document.getElementById('rfGameContainer');
+const frame = document.getElementById('rfGameFrame');
+const refreshBtn = document.getElementById('rfRefreshFrame');
+const RF_DEFAULT_GAME_URL = 'https://realfishingsimulator.com/play/';
+function rfNormUrl(v) {
+    v = String(v || '').trim();
+    if (!v) return null;
+    if (!/^https?:\/\//i.test(v)) {
+        if (/^[a-z][a-z0-9+.\-]*:/i.test(v)) return null; /* ftp:, javascript: — отказ */
+        v = 'https://' + v;
+    }
+    try { return new URL(v).href; } catch (e) { return null; }
+}
+function rfGetGameUrl() {
+    let saved = null;
+    try { saved = localStorage.getItem('rfGameUrl'); } catch (e) {}
+    return rfNormUrl(saved) || RF_DEFAULT_GAME_URL;
+}
+function rfSetGameUrl(u) {
+    frame.src = u;
+    const inp = document.getElementById('rfUrlInput');
+    if (inp) inp.value = u;
+    try { localStorage.setItem('rfGameUrl', u); } catch (e) {}
+}
+(function rfInitUrlBar() {
+    const inp = document.getElementById('rfUrlInput');
+    const go = document.getElementById('rfUrlGo');
+    const def = document.getElementById('rfUrlDefault');
+    if (!inp) return;
+    const start = rfGetGameUrl();
+    inp.value = start;
+    frame.src = start;
+    function apply() {
+        const u = rfNormUrl(inp.value);
+        if (!u) { alert('Введите корректный адрес страницы (например, realfishingsimulator.com/play/)'); return; }
+        rfSetGameUrl(u);
+    }
+    if (go) go.addEventListener('click', apply);
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') apply(); });
+    if (def) def.addEventListener('click', () => rfSetGameUrl(RF_DEFAULT_GAME_URL));
+})();
+if (refreshBtn) {
+    refreshBtn.addEventListener('click', () => {
+        try {
+            frame.contentWindow.location.reload();
+        } catch (e) {
+            rfSetGameUrl(rfNormUrl(frame.src) || rfGetGameUrl());
+        }
+    });
+}
+
+const growBtn = document.getElementById('rfGrow');
+const shrinkBtn = document.getElementById('rfShrink');
+const resetBtn = document.getElementById('rfReset');
+const slider = document.getElementById('rfSizeSlider');
+const sizeLabel = document.getElementById('rfSizeValue');
+const tabsSection = document.getElementById('rfTabsSection');
+
+const STEP = 120, MIN_W = 320, MIN_PCT = 10;
+const MAX_W = () => Math.min(window.innerWidth - 40, 1600);
+const DEFAULT_W = container.offsetWidth;
+
+const savedLayout = JSON.parse(localStorage.getItem('rfLayoutState') || 'null');
+if (savedLayout) {
+    if (savedLayout.gameWidth) {
+        container.style.width = savedLayout.gameWidth + 'px';
+        container.style.maxWidth = 'none';
+    }
+    if (savedLayout.tabsHeight) {
+        tabsSection.style.height = savedLayout.tabsHeight + 'px';
+    }
+}
+
+let saveLayoutTimer;
+function saveLayoutState() {
+    if (container.classList.contains('rf-collapsed')) return;
+    const state = { gameWidth: container.offsetWidth, tabsHeight: tabsSection.offsetHeight };
+    localStorage.setItem('rfLayoutState', JSON.stringify(state));
+}
+function debouncedSaveLayout() {
+    clearTimeout(saveLayoutTimer);
+    saveLayoutTimer = setTimeout(saveLayoutState, 500);
+}
+new ResizeObserver(debouncedSaveLayout).observe(container);
+new ResizeObserver(debouncedSaveLayout).observe(tabsSection);
+
+function applyWidth(px) {
+    const minPx = Math.max(MIN_W, Math.round((MIN_PCT / 100) * MAX_W()));
+    const w = Math.max(minPx, Math.min(MAX_W(), Math.round(px)));
+    container.style.width = w + 'px';
+    container.style.maxWidth = 'none';
+    syncSliderFromWidth(w);
+}
+function currentWidth() { return container.getBoundingClientRect().width; }
+function syncSliderFromWidth(px) {
+    const max = MAX_W();
+    const pct = Math.round((px / max) * 100);
+    slider.value = Math.max(MIN_PCT, Math.min(100, pct));
+    sizeLabel.textContent = slider.value + '%';
+}
+growBtn.addEventListener('click', () => applyWidth(currentWidth() + STEP));
+shrinkBtn.addEventListener('click', () => applyWidth(currentWidth() - STEP));
+resetBtn.addEventListener('click', () => {
+    container.style.width = '';
+    container.style.maxWidth = '100%';
+    syncSliderFromWidth(DEFAULT_W);
+});
+const collapseBtn = document.getElementById('rfCollapseFrame');
+if (collapseBtn) collapseBtn.addEventListener('click', () => {
+    container.classList.toggle('rf-collapsed');
+    collapseBtn.textContent = container.classList.contains('rf-collapsed') ? '↕ Развернуть' : '↕ Свернуть';
+});
+
+slider.addEventListener('input', () => {
+    const pct = Number(slider.value);
+    const w = Math.round((pct / 100) * MAX_W());
+    container.style.width = w + 'px'; container.style.maxWidth = 'none';
+    sizeLabel.textContent = pct + '%';
+});
+window.addEventListener('resize', () => {
+    const w = currentWidth();
+    if (w > MAX_W()) container.style.width = MAX_W() + 'px';
+    syncSliderFromWidth(currentWidth());
+});
+syncSliderFromWidth(currentWidth());
+
+let scrollLocked = false;
+function setScrollLocked(locked) { scrollLocked = locked; document.documentElement.classList.toggle('rf-scroll-locked', locked); document.body.classList.toggle('rf-scroll-locked', locked); }
+window.addEventListener('blur', () => { if (document.activeElement === frame && !scrollLocked) setScrollLocked(true); });
+frame.addEventListener('focus', () => { if (!scrollLocked) setScrollLocked(true); });
+document.addEventListener('pointerdown', (e) => { if (!container.contains(e.target)) setScrollLocked(false); }, true);
+
+/* ==============================================
+   3. ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК
+   ============================================== */
+document.querySelectorAll('.rf-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.rf-tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.rf-tab-content').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+        localStorage.setItem('rfActiveTab', btn.dataset.tab);
+    });
+});
+const savedTab = localStorage.getItem('rfActiveTab');
+if (savedTab) {
+    const btn = document.querySelector(`.rf-tab-btn[data-tab="${savedTab}"]`);
+    if (btn) btn.click();
+}
+
+/* ==============================================
+   4. УТИЛИТЫ РЕНДЕРА
+   ============================================== */
+function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function createCard(title, subtitle, bodyHtml, editCallback) {
+    const card = document.createElement('div');
+    card.className = 'rf-card';
+    card.innerHTML = `
+        <div class="rf-card-header">
+            <div>
+                <h4 class="rf-card-title">${esc(title)}</h4>
+                ${subtitle ? `<div class="rf-card-stats">${subtitle}</div>` : ''}
+            </div>
+            <div style="color:#666; font-size:12px; transition: transform 0.2s;">▼</div>
+        </div>
+        <div class="rf-card-body">
+            ${bodyHtml}
+            <div style="margin-top: 15px; text-align: right;">
+                <button class="rf-edit-btn" onclick="event.stopPropagation(); ${editCallback}">✎ Редактировать</button>
+            </div>
+        </div>
+    `;
+    card.querySelector('.rf-card-header').addEventListener('click', () => {
+        card.classList.toggle('expanded');
+        const hdr = card.querySelector('.rf-card-header');
+        const arrow = Array.from(hdr.querySelectorAll('*')).reverse().find(el => ['▼', '▲', '⌄'].includes(el.textContent.trim()));
+        if (arrow) arrow.style.transform = card.classList.contains('expanded') ? 'rotate(180deg)' : 'rotate(0)';
+    });
+    return card;
+}
+
+/* ==============================================
+   5. РЕНДЕР ВКЛАДОК
+   ============================================== */
+function renderFish(searchTerm = '') {
+    const grid = document.getElementById('rfFishGrid');
+    grid.innerHTML = '';
+    const term = searchTerm.toLowerCase();
+        db.fish.forEach(fish => {
+        if (!fish.name.toLowerCase().includes(term)) return;
+        let spotsHtml = '<div class="rf-detail-group"><div class="rf-detail-label">Где и на что ловить:</div><div class="rf-detail-value">';
+        fish.spots.forEach(s => {
+            const baitsTags = s.baits.map(b => `<span class="rf-tag bait rf-goto" data-tab="baits" data-name="${esc(b)}">${esc(b)}</span>`).join('');
+            spotsHtml += `<div style="margin-bottom:8px;"><span class="rf-tag loc rf-goto" data-tab="locations" data-name="${esc(s.location)}" data-spot="${esc(s.spot)}">${esc(s.location)} — ${esc(s.spot)}</span><br>${baitsTags}</div>`;
+        });
+        spotsHtml += '</div></div>';
+        if (fish.nobite && fish.nobite.length) {
+            spotsHtml += '<div class="rf-detail-group"><div class="rf-detail-label" style="color:#80d8ff;">Только эта рыба (без прилова):</div><div class="rf-detail-value">';
+            fish.nobite.forEach(n => {
+                spotsHtml += `<div style="margin-bottom:4px; color:#80d8ff;"><span class="rf-tag bait rf-goto" data-tab="baits" data-name="${esc(n.bait)}">${esc(n.bait)}</span> — <span class="rf-tag loc rf-goto" data-tab="locations" data-name="${esc(n.location)}" data-spot="${esc(n.spot)}">${esc(n.location)} — ${esc(n.spot)}</span></div>`;
+            });
+            spotsHtml += '</div></div>';
+        }
+        const card = createCard(fish.name, `Макс. вес: <b>${fish.weight} кг</b>`, spotsHtml, `openForm('fish', '${fish.id}')`);
+        grid.appendChild(card);
+    });
+    if (grid.children.length === 0) grid.innerHTML = '<p style="color:#888; grid-column: 1/-1; text-align:center;">Рыба не найдена.</p>';
+}
+
+function renderCatchItems(itemsList, gridId, searchTerm, type) {
+    const grid = document.getElementById(gridId);
+    grid.innerHTML = '';
+    const term = searchTerm.toLowerCase();
+        itemsList.forEach(item => {
+        if (!item.toLowerCase().includes(term)) return;
+        let catches = [];
+        db.fish.forEach(fish => {
+            fish.spots.forEach(s => {
+                if (s.baits.includes(item)) {
+                    const exists = catches.find(c => c.fish === fish.name && c.loc === s.location);
+                    if (!exists) catches.push({ fish: fish.name, loc: s.location, spot: s.spot });
+                }
+            });
+        });
+        let bodyHtml = '<div class="rf-detail-group"><div class="rf-detail-label">Ловится на эту приманку:</div>';
+        if (catches.length > 0) {
+            catches.forEach(c => {
+                bodyHtml += `<div style="margin-bottom:4px; color:#ccc;">🐟 <b class="rf-goto" data-tab="fish" data-name="${esc(c.fish)}">${esc(c.fish)}</b> <span class="rf-goto" data-tab="locations" data-name="${esc(c.loc)}" data-spot="${esc(c.spot)}" style="color:#666; font-size:11px;">(${esc(c.loc)} — ${esc(c.spot)})</span></div>`;
+            });
+        } else {
+            bodyHtml += '<div style="color:#666;">Нет данных о поимке.</div>';
+        }
+        bodyHtml += '</div>';
+        const card = createCard(item, '', bodyHtml, `openForm('${type}', '${item}')`);
+        grid.appendChild(card);
+    });
+    if (grid.children.length === 0) grid.innerHTML = '<p style="color:#888; grid-column: 1/-1; text-align:center;">Ничего не найдено.</p>';
+}
+
+function renderLocations(searchTerm = '') {
+    const locContainer = document.getElementById('rfLocationsContainer');
+    locContainer.innerHTML = '';
+    const term = searchTerm.toLowerCase();
+        db.locations.forEach(loc => {
+        let locBlockHtml = '';
+        let hasMatches = loc.name.toLowerCase().includes(term);
+        loc.spots.forEach(spotName => {
+            let fishHtml = '';
+            let spotMatches = spotName.toLowerCase().includes(term);
+            db.fish.forEach(fish => {
+                fish.spots.forEach(s => {
+                    if (s.location === loc.name && s.spot === spotName) {
+                        if (fish.name.toLowerCase().includes(term)) spotMatches = true;
+                        const baitsTags = s.baits.map(b => `<span class="rf-tag bait rf-goto" data-tab="baits" data-name="${esc(b)}">${esc(b)}</span>`).join('');
+                        fishHtml += `<div class="rf-fishline"><span class="rf-tag fish rf-goto" data-tab="fish" data-name="${esc(fish.name)}">${esc(fish.name)}</span> ${baitsTags}<button type="button" class="rf-mini-edit" data-fish="${esc(fish.id)}" data-loc="${esc(loc.name)}" data-spot="${esc(spotName)}" title="Редактировать рыбу на этой точке">✎</button></div>`;
+                    }
+                });
+            });
+            if (spotMatches || hasMatches) {
+                hasMatches = true;
+                locBlockHtml += `
+                    <div class="rf-spot-block">
+                        <div class="rf-spot-header"><span>${esc(spotName)}</span> <span>▼</span></div>
+                        <div class="rf-spot-body">
+                            ${fishHtml || '<div style="color:#666;">Нет данных о рыбе</div>'}
+                            <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+                                <button type="button" class="rf-btn rf-btn-secondary rf-add-fish-btn" data-loc="${esc(loc.name)}" data-spot="${esc(spotName)}">+ Добавить рыбу на точку</button>
+                                <button type="button" class="rf-btn rf-btn-secondary rf-pits-btn" data-loc="${esc(loc.name)}" data-spot="${esc(spotName)}" title="Ямы, бровки, коряжник — записи и фото этой точки">🕳 Ямы</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        });
+        if (hasMatches) {
+            const block = document.createElement('div');
+            block.className = 'rf-loc-block';
+            block.innerHTML = `
+                <div class="rf-loc-header"><span>${esc(loc.name)}</span> <span>▼</span></div>
+                <div class="rf-loc-body">${locBlockHtml}
+                    <div style="margin-top:10px; text-align:right;">
+                        <button type="button" class="rf-edit-btn rf-loc-edit" data-loc="${esc(loc.name)}">✎ Редактировать локацию</button>
+                    </div>
+                </div>
+            `;
+            block.querySelector('.rf-loc-header').addEventListener('click', () => block.classList.toggle('open'));
+            block.querySelectorAll('.rf-spot-header').forEach(h => h.addEventListener('click', (e) => { e.stopPropagation(); h.parentElement.classList.toggle('open'); }));
+            block.querySelectorAll('.rf-mini-edit').forEach(btn => btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openForm('spotFish', btn.dataset.fish, btn.dataset.loc, btn.dataset.spot);
+            }));
+            block.querySelectorAll('.rf-add-fish-btn').forEach(btn => btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openForm('addFishToSpot', btn.dataset.loc, btn.dataset.spot);
+            }));
+            block.querySelectorAll('.rf-pits-btn').forEach(btn => btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openPits(btn.dataset.loc, btn.dataset.spot);
+            }));
+            const locEditBtn = block.querySelector('.rf-loc-edit');
+            locEditBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openForm('location', locEditBtn.dataset.loc);
+            });
+            locContainer.appendChild(block);
+        }
+    });
+    if (locContainer.children.length === 0) locContainer.innerHTML = '<p style="color:#888; text-align:center;">Ничего не найдено.</p>';
+}
+
+/* Кликабельные переходы: клик по названию -> вкладка и открытая карточка */
+function rfGoto(tab, name, spot) {
+    const btn = document.querySelector('.rf-tab-btn[data-tab="' + tab + '"]');
+    if (btn) btn.click();
+    const ids = { baits: 'searchBaits', lures: 'searchLures', fish: 'searchFish', locations: 'searchLocations' };
+    const input = document.getElementById(ids[tab]);
+    if (input) { input.value = spot ? name : (name || ''); input.dispatchEvent(new Event('input')); }
+    setTimeout(() => {
+        if (tab === 'locations') {
+            const container = document.getElementById('rfLocationsContainer');
+            if (!container) return;
+            container.querySelectorAll('.rf-loc-block').forEach(block => {
+                const span = block.querySelector('.rf-loc-header span');
+                if (span && span.textContent === name) {
+                    block.classList.add('open');
+                    if (spot) {
+                        block.querySelectorAll('.rf-spot-block').forEach(sb => {
+                            const sspan = sb.querySelector('.rf-spot-header span');
+                            if (sspan && sspan.textContent === spot) sb.classList.add('open');
+                        });
+                    }
+                }
+            });
+        } else {
+            const gid = tab === 'fish' ? 'rfFishGrid' : (tab === 'baits' ? 'rfBaitsGrid' : 'rfLuresGrid');
+            const grid = document.getElementById(gid);
+            if (grid) grid.querySelectorAll('.rf-card').forEach(card => {
+                const t = card.querySelector('.rf-card-title');
+                if (t && t.textContent === name && !card.classList.contains('expanded')) {
+                    const h = card.querySelector('.rf-card-header');
+                    if (h) h.click();
+                }
+            });
+        }
+    }, 30);
+}
+['rfBaitsGrid', 'rfLuresGrid', 'rfFishGrid', 'rfLocationsContainer'].forEach(id => {
+    const c = document.getElementById(id);
+    if (c) c.addEventListener('click', e => {
+        const g = e.target.closest('.rf-goto');
+        if (!g) return;
+        e.stopPropagation();
+        rfGoto(g.dataset.tab, g.dataset.name, g.dataset.spot);
+    });
+});
+
+function renderApp() {
+    renderFish(document.getElementById('searchFish').value);
+    renderCatchItems(db.baits, 'rfBaitsGrid', document.getElementById('searchBaits').value, 'bait');
+    renderCatchItems(db.lures, 'rfLuresGrid', document.getElementById('searchLures').value, 'lure');
+    renderLocations(document.getElementById('searchLocations').value);
+}
+
+document.getElementById('searchFish').addEventListener('input', (e) => renderFish(e.target.value));
+document.getElementById('searchBaits').addEventListener('input', (e) => renderCatchItems(db.baits, 'rfBaitsGrid', e.target.value, 'bait'));
+document.getElementById('searchLures').addEventListener('input', (e) => renderCatchItems(db.lures, 'rfLuresGrid', e.target.value, 'lure'));
+document.getElementById('searchLocations').addEventListener('input', (e) => renderLocations(e.target.value));
+/* Крестики очистки строк поиска */
+document.querySelectorAll('.rf-search-input').forEach(inp => {
+    const wrap = document.createElement('div');
+    wrap.className = 'rf-search-wrap';
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'rf-clear-btn';
+    btn.title = 'Очистить поиск';
+    btn.textContent = '×';
+    wrap.appendChild(btn);
+    const sync = () => { btn.style.display = inp.value ? 'block' : 'none'; };
+    inp.addEventListener('input', sync);
+    btn.addEventListener('click', () => {
+        inp.value = '';
+        inp.dispatchEvent(new Event('input'));
+        inp.focus();
+        sync();
+    });
+    sync();
+});
+
+
+/* ==============================================
+   6. ЛОГИКА ФОРМ (Добавление / Редактирование)
+   ============================================== */
+const modal = document.getElementById('rfModal');
+const modalTitle = document.getElementById('modalTitle');
+const modalBody = document.getElementById('modalBody');
+let currentFormType = null;
+let currentEditId = null;
+let spotFishCtx = null;
+
+window.openForm = function(type, id = null, p1 = null, p2 = null) {
+    if (!rfCanEdit()) { alert('Редактирование базы доступно только редакторам и администратору.'); return; }
+    currentFormType = type;
+    currentEditId = (type === 'addFishToSpot') ? null : id;
+    spotFishCtx = null;
+    modal.classList.add('active');
+    modalBody.innerHTML = '';
+
+    if (type === 'fish') {
+        const fish = id ? db.fish.find(f => f.id === id) : { name: '', weight: '', spots: [] };
+        modalTitle.textContent = id ? 'Редактировать рыбу' : 'Добавить рыбу';
+        modalBody.innerHTML = `
+            <div class="rf-form-group">
+                <label>Название рыбы</label>
+                <input type="text" id="formFishName" class="rf-input" value="${esc(fish.name)}" placeholder="Например: Окунь">
+            </div>
+            <div class="rf-form-group">
+                <label>Максимальный вес (кг)</label>
+                <input type="text" id="formFishWeight" class="rf-input" value="${esc(fish.weight)}" placeholder="Например: 3">
+            </div>
+            <div class="rf-form-group">
+                <label>Места ловли и наживки</label>
+                <div id="formFishSpots"></div>
+                <button type="button" class="rf-btn rf-btn-secondary" onclick="addFishSpotRow()" style="width:100%; justify-content:center;">+ Добавить место ловли</button>
+            </div>
+                                    <div class="rf-form-group">
+                <label style="color:#80d8ff;">Приманка и точка, где она ловится без прилова других рыб</label>
+                <div id="formFishNobite"></div>
+                <button type="button" class="rf-btn rf-btn-secondary" onclick="addNobiteRow()" style="width:100%; justify-content:center;">+ Добавить запись</button>
+            </div>
+
+
+        `;
+        fish.spots.forEach(s => addFishSpotRow(s.location, s.spot, s.baits));
+        (fish.clean || fish.nobite || []).forEach(n => addNobiteRow(n.bait, n.location, n.spot));
+
+
+    } else if (type === 'bait' || type === 'lure') {
+        const isNew = !id;
+        let catches = [];
+        if (id) {
+            db.fish.forEach(fish => {
+                fish.spots.forEach(s => {
+                    if (s.baits.includes(id)) catches.push({ fish: fish.name, location: s.location, spot: s.spot });
+                });
+            });
+        }
+        modalTitle.textContent = (id ? 'Редактировать ' : 'Добавить ') + (type === 'bait' ? 'наживку' : 'блесну');
+        modalBody.innerHTML = `
+            <div class="rf-form-group">
+                <label>Название ${type === 'bait' ? 'наживки' : 'блесны'}</label>
+                <input type="text" id="formCatchName" class="rf-input" value="${esc(id || '')}" placeholder="Название...">
+            </div>
+            <div class="rf-form-group">
+                <label>Где и на какую рыбу работает</label>
+                <div id="formCatches"></div>
+                <button type="button" class="rf-btn rf-btn-secondary" onclick="addCatchRow()" style="width:100%; justify-content:center;">+ Добавить рыбу</button>
+            </div>
+        `;
+        catches.forEach(c => addCatchRow(c.fish, c.location, c.spot));
+
+    } else if (type === 'location') {
+        const loc = id ? db.locations.find(l => l.name === id) : { name: '', spots: [] };
+        modalTitle.textContent = id ? 'Редактировать локацию' : 'Добавить локацию';
+        modalBody.innerHTML = `
+            <div class="rf-form-group">
+                <label>Название локации</label>
+                <input type="text" id="formLocName" class="rf-input" value="${esc(loc.name)}" placeholder="Например: Дедушкин пруд">
+            </div>
+            <div class="rf-form-group">
+                <label>Точки ловли</label>
+                <div id="formLocSpots"></div>
+                <button type="button" class="rf-btn rf-btn-secondary" onclick="addLocSpotRow()" style="width:100%; justify-content:center;">+ Добавить точку</button>
+            </div>
+        `;
+        loc.spots.forEach(s => addLocSpotRow(s));
+
+    } else if (type === 'spotFish') {
+        const fish = db.fish.find(f => f.id === id);
+        if (!fish) return;
+        const entry = fish.spots.find(s => s.location === p1 && s.spot === p2);
+        if (!entry) return;
+        spotFishCtx = { loc: p1, spot: p2 };
+        modalTitle.textContent = 'Рыба на точке: ' + fish.name;
+        const allBaits = [...new Set([...db.baits, ...db.lures])];
+        const baitList = [...allBaits, ...entry.baits.filter(b => !allBaits.includes(b))];
+        modalBody.innerHTML = `
+            <div class="rf-form-group">
+                <label>Рыба: <b>${esc(fish.name)}</b> &middot; Локация: <b>${esc(p1)}</b> &middot; Точка: <b>${esc(p2)}</b></label>
+                <label style="margin-top:12px;">Наживки и блесны</label>
+                <div class="rf-check-list" id="formSpotBaits">
+                    ${baitList.map(b => `<label class="rf-check-item"><input type="checkbox" value="${esc(b)}" ${entry.baits.includes(b) ? 'checked' : ''}> ${esc(b)}</label>`).join('')}
+                </div>
+            <button type="button" class="rf-btn rf-btn-secondary" id="formSpotRemoveFish" style="border-color:#c62828; color:#ff8a80; width:100%; justify-content:center;">🗑 Убрать рыбу с этой точки</button>
+        `;
+        document.getElementById('formSpotRemoveFish').onclick = function() {
+            if (!confirm('Убрать «' + fish.name + '» с точки «' + p2 + '»?')) return;
+            fish.spots = fish.spots.filter(s => !(s.location === p1 && s.spot === p2));
+            saveDB(); closeModal(); renderApp();
+        };
+
+    } else if (type === 'addFishToSpot') {
+        spotFishCtx = { loc: id, spot: p1 };
+        modalTitle.textContent = 'Добавить рыбу: ' + p2;
+        let fishOptions = '<option value="">— Выберите рыбу —</option>';
+        db.fish.forEach(f => { fishOptions += `<option value="${esc(f.id)}">${esc(f.name)}</option>`; });
+        fishOptions += '<option value="__new__">➕ Новая рыба…</option>';
+        const allBaits = [...db.baits, ...db.lures];
+        modalBody.innerHTML = `
+            <div class="rf-form-group">
+                <label>Локация: <b>${esc(id)}</b> &middot; Точка: <b>${esc(p1)}</b></label>
+                <label style="margin-top:12px;">Рыба</label>
+                <select id="formAddFishId" class="rf-input" onchange="toggleNewFishFields(this)">${fishOptions}</select>
+            </div>
+            <div id="formNewFishFields" style="display:none;">
+                <div class="rf-form-group">
+                    <label>Название новой рыбы</label>
+                    <input type="text" id="formNewFishName" class="rf-input" placeholder="Например: Судак">
+                </div>
+                <div class="rf-form-group">
+                    <label>Максимальный вес (кг)</label>
+                    <input type="text" id="formNewFishWeight" class="rf-input" placeholder="Например: 8">
+                </div>
+            </div>
+            <div class="rf-form-group">
+                <label>Наживки и блесны</label>
+                <div class="rf-check-list" id="formAddBaits">
+                    ${allBaits.map(b => `<label class="rf-check-item"><input type="checkbox" value="${esc(b)}"> ${esc(b)}</label>`).join('')}
+                </div>
+            </div>
+        `;
+    }
+};
+
+window.toggleNewFishFields = function(sel) {
+    document.getElementById('formNewFishFields').style.display = sel.value === '__new__' ? 'block' : 'none';
+};
+
+window.closeModal = function() {
+    modal.classList.remove('active');
+    if (typeof pendingRemote !== 'undefined' && pendingRemote) {
+        const p = pendingRemote; pendingRemote = null; applyRemote(p);
+    }
+};
+
+// --- Строка для формы Рыбы ---
+window.addFishSpotRow = function(location = '', spot = '', selectedBaits = []) {
+    const spotContainer = document.getElementById('formFishSpots');
+    const row = document.createElement('div');
+    row.className = 'rf-spot-row';
+
+    let locOptions = '<option value="">-- Локация --</option>';
+    db.locations.forEach(l => {
+        locOptions += `<option value="${l.name}" ${l.name === location ? 'selected' : ''}>${l.name}</option>`;
+    });
+
+    let spotOptions = '<option value="">-- Точка --</option>';
+    if (location) {
+        const loc = db.locations.find(l => l.name === location);
+        if (loc) {
+            loc.spots.forEach(s => {
+                spotOptions += `<option value="${s}" ${s === spot ? 'selected' : ''}>${s}</option>`;
+            });
+        }
+    }
+
+    const allBaits = [...db.baits, ...db.lures];
+
+    row.innerHTML = `
+        <div>
+            <select class="rf-input spot-loc" onchange="updateFishSpotOptions(this)">
+                ${locOptions}
+            </select>
+        </div>
+        <div>
+            <select class="rf-input spot-name">
+                ${spotOptions}
+            </select>
+        </div>
+        <div>
+            <select class="rf-input spot-baits" multiple size="3">
+                ${allBaits.map(b => `<option value="${b}" ${selectedBaits.includes(b) ? 'selected' : ''}>${b}</option>`).join('')}
+            </select>
+        </div>
+        <div>
+            <button type="button" class="rf-remove-row" onclick="this.parentElement.parentElement.remove()">✕</button>
+        </div>
+    `;
+    spotContainer.appendChild(row);
+};
+
+window.updateFishSpotOptions = function(selectEl) {
+    const locName = selectEl.value;
+    const spotSelect = selectEl.closest('.rf-spot-row').querySelector('.spot-name');
+    spotSelect.innerHTML = '<option value="">-- Точка --</option>';
+    const loc = db.locations.find(l => l.name === locName);
+    if (loc) {
+        loc.spots.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s; opt.textContent = s;
+            spotSelect.appendChild(opt);
+        });
+    }
+};
+/* === ПЛАВАЮЩАЯ ИКОНКА ЧАТА === */
+(function () {
+    const fab = document.getElementById('rfChatFab');
+    const panel = document.getElementById('rfChatPanel');
+    if (!fab || !panel) return;
+
+    let drag = null;
+    const saved = localStorage.getItem('rfChatFabPos');
+    if (saved) { const p = JSON.parse(saved); fab.style.left = p.x + 'px'; fab.style.top = p.y + 'px'; }
+
+    fab.addEventListener('pointerdown', (e) => {
+        drag = { dx: e.clientX - fab.getBoundingClientRect().left, dy: e.clientY - fab.getBoundingClientRect().top, moved: false };
+        fab.setPointerCapture(e.pointerId);
+        e.preventDefault();
+    });
+    fab.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const x = Math.min(Math.max(0, e.clientX - drag.dx), window.innerWidth - fab.offsetWidth);
+        const y = Math.min(Math.max(0, e.clientY - drag.dy), window.innerHeight - fab.offsetHeight);
+        drag.moved = true;
+        fab.style.left = x + 'px';
+        fab.style.top = y + 'px';
+    });
+    fab.addEventListener('pointerup', (e) => {
+        if (!drag) return;
+        if (drag.moved) {
+            localStorage.setItem('rfChatFabPos', JSON.stringify({ x: parseFloat(fab.style.left) || 0, y: parseFloat(fab.style.top) || 0 }));
+            e.stopPropagation();
+            e.preventDefault();
+        }
+        drag = null;
+    });
+    window.addEventListener('resize', () => {
+        const x = Math.min(Math.max(0, parseFloat(fab.style.left) || 0), window.innerWidth - fab.offsetWidth);
+        const y = Math.min(Math.max(0, parseFloat(fab.style.top) || 0), window.innerHeight - fab.offsetHeight);
+        fab.style.left = x + 'px'; fab.style.top = y + 'px';
+    });
+
+    // Иконка встаёт на место левого верхнего угла окна чата
+    window.rfChatPlaceFab = function () {
+        const r = panel.getBoundingClientRect();
+        const x = Math.min(Math.max(8, r.left), window.innerWidth - fab.offsetWidth - 8);
+        const y = Math.min(Math.max(8, r.top), window.innerHeight - fab.offsetHeight - 8);
+        fab.style.left = x + 'px';
+        fab.style.top = y + 'px';
+        localStorage.setItem('rfChatFabPos', JSON.stringify({ x, y }));
+    };
+})();
+
+
+// --- Строка для формы Наживки/Блесны ---
+window.addCatchRow = function(fishName = '', location = '', spot = '') {
+    const catchContainer = document.getElementById('formCatches');
+    const row = document.createElement('div');
+    row.className = 'rf-catch-row';
+
+    let locOptions = '<option value="">-- Локация --</option>';
+    db.locations.forEach(l => {
+        locOptions += `<option value="${l.name}" ${l.name === location ? 'selected' : ''}>${l.name}</option>`;
+    });
+
+    let spotOptions = '<option value="">-- Точка --</option>';
+    if (location) {
+        const loc = db.locations.find(l => l.name === location);
+        if (loc) {
+            loc.spots.forEach(s => {
+                spotOptions += `<option value="${s}" ${s === spot ? 'selected' : ''}>${s}</option>`;
+            });
+        }
+    }
+
+    row.innerHTML = `
+        <div>
+            <select class="rf-input spot-loc" onchange="updateCatchSpotOptions(this)">
+                ${locOptions}
+            </select>
+        </div>
+        <div>
+            <select class="rf-input spot-name">
+                ${spotOptions}
+            </select>
+        </div>
+        <div>
+            <select class="rf-input catch-fish-name">
+                <option value="">-- Рыба --</option>
+                ${db.fish.map(f => `<option value="${esc(f.name)}" ${f.name === fishName ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
+            </select>
+        </div>
+        <div>
+            <button type="button" class="rf-remove-row" onclick="this.parentElement.parentElement.remove()">✕</button>
+        </div>
+    `;
+    catchContainer.appendChild(row);
+};
+window.addNobiteRow = function(bait = '', location = '', spot = '') {
+    const container = document.getElementById('formFishNobite');
+    if (!container) return;
+    const row = document.createElement('div');
+    row.className = 'rf-catch-row';
+    let baitOptions = '<option value="">-- Наживка/блесна --</option>';
+    [...new Set([...db.baits, ...db.lures])].forEach(b => { baitOptions += `<option value="${esc(b)}" ${b === bait ? 'selected' : ''}>${esc(b)}</option>`; });
+    let locOptions = '<option value="">-- Локация --</option>';
+    db.locations.forEach(l => { locOptions += `<option value="${l.name}" ${l.name === location ? 'selected' : ''}>${l.name}</option>`; });
+    let spotOptions = '<option value="">-- Точка --</option>';
+    if (location) { const loc = db.locations.find(l => l.name === location); if (loc) loc.spots.forEach(s => { spotOptions += `<option value="${s}" ${s === spot ? 'selected' : ''}>${esc(s)}</option>`; }); }
+    row.innerHTML = `
+        <div><select class="rf-input nobite-bait">${baitOptions}</select></div>
+        <div><select class="rf-input spot-loc" onchange="updateCatchSpotOptions(this)">${locOptions}</select></div>
+        <div><select class="rf-input spot-name">${spotOptions}</select></div>
+        <div><button type="button" class="rf-remove-row" onclick="this.parentElement.parentElement.remove()">✕</button></div>
+    `;
+    container.appendChild(row);
+};
+
+window.updateCatchSpotOptions = function(selectEl) {
+    const locName = selectEl.value;
+    const spotSelect = selectEl.closest('.rf-catch-row').querySelector('.spot-name');
+    spotSelect.innerHTML = '<option value="">-- Точка --</option>';
+    const loc = db.locations.find(l => l.name === locName);
+    if (loc) {
+        loc.spots.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s; opt.textContent = s;
+            spotSelect.appendChild(opt);
+        });
+    }
+};
+
+// --- Строка для формы Локации ---
+window.addLocSpotRow = function(spot = '') {
+    const locSpotContainer = document.getElementById('formLocSpots');
+    const row = document.createElement('div');
+    row.className = 'rf-locspot-row';
+    row.innerHTML = `
+        <input type="text" class="rf-input loc-spot-name" value="${esc(spot)}" placeholder="Название точки">
+        <button type="button" class="rf-remove-row" onclick="this.parentElement.remove()">✕</button>
+    `;
+    locSpotContainer.appendChild(row);
+};
+
+// --- Сохранение форм ---
+let rfSavedFishId = null;
+let rfSavedLocName = null;
+
+window.saveForm = function() {
+    if (!rfCanEdit()) { alert('Редактирование базы доступно только редакторам и администратору.'); return; }
+    try {
+        if (currentFormType === 'fish') {
+            const name = document.getElementById('formFishName').value.trim();
+            const weight = document.getElementById('formFishWeight').value.trim() || '?';
+            if (!name) { alert('Укажите название рыбы'); return; }
+            if (db.fish.some(f => f.id !== currentEditId && f.name.toLowerCase() === name.toLowerCase())) { alert('Рыба «' + name + '» уже есть в списке.'); return; }
+            const spots = [];
+            document.querySelectorAll('#formFishSpots .rf-spot-row').forEach(row => {
+                const loc = row.querySelector('.spot-loc').value;
+                const spot = row.querySelector('.spot-name').value;
+                const baits = [...row.querySelectorAll('.spot-baits option:checked')].map(o => o.value);
+                if (loc && spot && baits.length) spots.push({ location: loc, spot: spot, baits: baits });
+            });
+            const nobite = Array.from(document.querySelectorAll('#formFishNobite .rf-catch-row')).map(row => {
+                const b = row.querySelector('.nobite-bait').value;
+                const l = row.querySelector('.spot-loc').value;
+                const s = row.querySelector('.spot-name').value;
+                return (b && l && s) ? { bait: b, location: l, spot: s } : null;
+            }).filter(Boolean);
+            if (currentEditId) {
+                const fish = db.fish.find(f => f.id === currentEditId);
+                fish.name = name; fish.weight = weight;
+                fish.spots = spots;
+                fish.nobite = nobite;
+                rfSavedFishId = fish.id;
+            } else {
+                const newFish = { id: 'f' + Date.now(), name: name, weight: weight, spots: spots, nobite: nobite };
+                db.fish.push(newFish);
+                rfSavedFishId = newFish.id;
+            }
+        } else if (currentFormType === 'bait' || currentFormType === 'lure') {
+            const newName = document.getElementById('formCatchName').value.trim();
+            if (!newName) { alert('Укажите название'); return; }
+            const list = currentFormType === 'bait' ? db.baits : db.lures;
+            const idx = list.indexOf(currentEditId);
+            const dup = list.find(b => b.toLowerCase() === newName.toLowerCase() && b !== currentEditId);
+            if (dup) { alert('«' + dup + '» уже есть в списке.'); return; }
+            if (idx >= 0) list[idx] = newName; else list.push(newName);
+            if (currentEditId && newName !== currentEditId) {
+                db.fish.forEach(f => f.spots.forEach(s => {
+                    s.baits = s.baits.map(b => b === currentEditId ? newName : b);
+                }));
+            }
+        } else if (currentFormType === 'location') {
+            const name = document.getElementById('formLocName').value.trim();
+            if (!name) { alert('Укажите название локации'); return; }
+            const spots = [...document.querySelectorAll('#formLocSpots .loc-spot-name')].map(i => i.value.trim()).filter(Boolean);
+            if (currentEditId) {
+                const loc = db.locations.find(l => l.name === currentEditId);
+                if (loc) {
+                    const oldName = loc.name;
+                    loc.name = name; loc.spots = spots; rfSavedLocName = name;
+                    if (oldName !== name) db.fish.forEach(f => f.spots.forEach(s => { if (s.location === oldName) s.location = name; }));
+                }
+            } else {
+                if (db.locations.some(l => l.name.toLowerCase() === name.toLowerCase())) { alert('Локация «' + name + '» уже есть в списке.'); return; }
+                if (db.locations.some(l => l.name.toLowerCase() === name.toLowerCase())) { alert('Локация «' + name + '» уже есть в списке.'); return; }
+                db.locations.push({ name: name, spots: spots });
+                rfSavedLocName = name;
+            }
+        } else if (currentFormType === 'spotFish') {
+            const fish = db.fish.find(f => f.id === currentEditId);
+            const entry = fish.spots.find(s => s.location === spotFishCtx.loc && s.spot === spotFishCtx.spot);
+            entry.baits = Array.from(document.querySelectorAll('#formSpotBaits input:checked')).map(cb => cb.value);
+            rfSavedFishId = currentEditId;
+        } else if (currentFormType === 'addFishToSpot') {
+            const sel = document.getElementById('formAddFishId').value;
+            let fish;
+            if (sel === '__new__') {
+                const nName = document.getElementById('formNewFishName').value.trim();
+                if (!nName) { alert('Укажите название новой рыбы'); return; }
+                     if (db.fish.some(f => f.name.toLowerCase() === nName.toLowerCase())) { alert('Рыба «' + nName + '» уже есть в списке.'); return; }
+                const nWeight = document.getElementById('formNewFishWeight').value.trim() || '?';
+                fish = { id: 'f' + Date.now(), name: nName, weight: nWeight, spots: [] };
+                db.fish.push(fish);
+            } else {
+                fish = db.fish.find(f => f.id === sel);
+                if (!fish) { alert('Выберите рыбу'); return; }
+            }
+            const chosen = Array.from(document.querySelectorAll('#formAddBaits input:checked')).map(cb => cb.value);
+            if (!chosen.length) { alert('Выберите хотя бы одну приманку'); return; }
+            fish.spots.push({ location: spotFishCtx.loc, spot: spotFishCtx.spot, baits: chosen });
+            rfSavedFishId = fish.id;
+        }
+        saveDB();
+        rfCloudAfterSave();
+        closeModal();
+        renderApp();
+    } catch (e) {
+        alert('Ошибка сохранения: ' + e.message);
+    }
+};
+
+/* ==============================================
+   7. ЯМЫ (записи точки: глубина, коряжник, фото)
+   ============================================== */
+let currentPitKey = null;
+function pitKey(loc, spot) { return loc + ' | ' + spot; }
+
+window.openPits = function(loc, spot) {
+    currentPitKey = pitKey(loc, spot);
+    if (!db.pits[currentPitKey]) db.pits[currentPitKey] = [];
+    renderPitsModal(loc, spot);
+};
+function renderPitsModal(loc, spot) {
+    let html = `
+        <div class="rf-pit-item" style="background:#1f2a24;">
+            <div class="rf-pit-info">
+                <div class="rf-pit-name">📍 ${esc(loc)} — ${esc(spot)}</div>
+                <div class="rf-pit-note">Записи точки: глубины, бровки, коряжник, фото эхолота.</div>
+            </div>
+        </div>
+        <div class="rf-pit-form">
+            <input type="text" class="rf-input" id="rfPitName" placeholder="Название ямы / бровки">
+            <input type="text" class="rf-input" id="rfPitDepth" placeholder="Глубина, рельеф (например: 4.5 м, свал 3→6)">
+            <textarea class="rf-input" id="rfPitNote" rows="2" placeholder="Примечание: дно, течение, улов"></textarea>
+            <div class="rf-pit-file-row">
+                <input type="file" id="rfPitFile" accept="image/*">
+            </div>
+            <img id="rfPitPreview" class="rf-pit-preview" style="display:none">
+            <button type="button" class="rf-btn rf-btn-primary" style="width:100%; justify-content:center; margin-top:8px;" onclick="addPit()">+ Добавить запись</button>
+        </div>`;
+    const pits = db.pits[currentPitKey] || [];
+    pits.forEach((p, i) => {
+        html += `
+        <div class="rf-pit-item">
+            ${p.img ? `<img class="rf-pit-thumb" src="${p.img}" onclick="viewPitImg(${i})">` : ''}
+            <div class="rf-pit-info">
+                <div class="rf-pit-name">${esc(p.name || 'Запись')}</div>
+                ${p.depth ? `<div class="rf-pit-note">Глубина: ${esc(p.depth)}</div>` : ''}
+                ${p.note ? `<div class="rf-pit-note">${esc(p.note)}</div>` : ''}
+                <div class="rf-pit-actions">
+                    <button type="button" class="rf-edit-btn" onclick="delPit(${i})">🗑 Удалить</button>
+                </div>
+            </div>
+        </div>`;
+    });
+    if (!pits.length) html += '<div style="color:#666; text-align:center; padding:10px;">Записей пока нет.</div>';
+    modalTitle.textContent = '🕳 Ямы: ' + spot;
+    modalBody.innerHTML = html;
+    currentFormType = '__pits__';
+    modal.classList.add('active');
+}
+function rfCompressImage(file, maxSide, quality) {
+    return new Promise((resolve) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+            URL.revokeObjectURL(url);
+            try {
+                let w = img.width, h = img.height;
+                const scale = Math.min(1, maxSide / Math.max(w, h));
+                w = Math.round(w * scale); h = Math.round(h * scale);
+                const c = document.createElement('canvas');
+                c.width = w; c.height = h;
+                c.getContext('2d').drawImage(img, 0, 0, w, h);
+                resolve(c.toDataURL('image/jpeg', quality));
+            } catch (e) { resolve(null); }
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+        img.src = url;
+    });
+}
+
+window.addPit = function() {
+    if (!rfCanEdit()) { alert('Редактирование доступно только редакторам и администратору.'); return; }
+    const name = document.getElementById('rfPitName').value.trim();
+    const depth = document.getElementById('rfPitDepth').value.trim();
+    const note = document.getElementById('rfPitNote').value.trim();
+    if (!name && !note) { alert('Укажите название или примечание'); return; }
+    const fileEl = document.getElementById('rfPitFile');
+    const preview = document.getElementById('rfPitPreview');
+    function push(img) {
+        db.pits[currentPitKey].push({ name: name, depth: depth, note: note, img: img || null, ts: Date.now() });
+        saveDB();
+        cloudSet('pits/' + rfPathEnc(currentPitKey), db.pits[currentPitKey]);
+        renderPitsModal(currentPitKey.split(' | ')[0], currentPitKey.split(' | ')[1]);
+    }
+    if (fileEl.files && fileEl.files[0]) {
+        rfCompressImage(fileEl.files[0], 1200, 0.7).then(img => {
+            if (!img) alert('Не удалось обработать фото — сохраняю запись без него.');
+            push(img);
+        });
+    } else {
+        push(preview.style.display !== 'none' ? preview.src : null);
+    }
+};
+window.delPit = function(i) {
+    if (!rfCanEdit()) { alert('Редактирование доступно только редакторам и администратору.'); return; }
+    if (!confirm('Удалить запись?')) return;
+    db.pits[currentPitKey].splice(i, 1);
+    saveDB();
+    cloudSet('pits/' + rfPathEnc(currentPitKey), db.pits[currentPitKey]);
+    renderPitsModal(currentPitKey.split(' | ')[0], currentPitKey.split(' | ')[1]);
+};
+window.viewPitImg = function(i) {
+    const p = db.pits[currentPitKey][i];
+    if (!p || !p.img) return;
+    const ov = document.createElement('div');
+    ov.className = 'rf-imgview-overlay';
+    ov.innerHTML = `<div class="rf-imgview"><img src="${p.img}"><div class="rf-imgview-cap">${esc(p.name || '')}</div></div>`;
+    ov.addEventListener('click', () => ov.remove());
+    document.body.appendChild(ov);
+};
+
+/* ==============================================
+   8. ЧАТ ЧЕРЕЗ FIREBASE SDK
+   ============================================== */
+let rfNick = 'Рыбак';
+let rfChatMode = 'demo';
+let chatDbRef = null;
+let chatMessagesListener = null;
+let chatPresenceListener = null;
+let rfOnlineCache = {};
+
+const chatMessagesEl = document.getElementById('rfChatMessages');
+const chatInputEl = document.getElementById('rfChatInput');
+const chatSendBtn = document.getElementById('rfChatSend');
+const replyBarEl = document.getElementById('rfReplyBar');
+const replyTextEl = document.getElementById('rfReplyText');
+
+function fmtTime(ts) {
+    const d = new Date(ts);
+    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+}
+
+function rfChatStartRest() {
+    // Имя сохранено для совместимости вызовов; внутри — Firebase SDK
+    if (!fbConfigAvailable || typeof firebase === 'undefined') { rfChatStartDemo(); return; }
+    if (!firebase.auth().currentUser) return;
+    rfChatMode = 'rest';
+    rfMyEmail = firebase.auth().currentUser.email || '';
+    rfNick = (rfMyEmail.split('@')[0] || 'Рыбак').trim() || 'Рыбак';
+
+    document.getElementById('rfChatClearBtn').style.display = rfIsAdmin() ? '' : 'none';
+
+    chatDbRef = firebase.database().ref('chat');
+
+    // Сообщения
+    if (chatMessagesListener) chatDbRef.child('messages').off('value', chatMessagesListener);
+    chatMessagesListener = chatDbRef.child('messages').orderByChild('ts').limitToLast(200).on('value', snap => {
+        const arr = [];
+        snap.forEach(ch => {
+            const m = ch.val() || {};
+            if (!m.nick || !m.text) return;
+            arr.push(Object.assign({ key: ch.key }, m));
+        });
+        renderChatMessages(arr);
+    });
+
+    // Присутствие: онлайн-список с временем входа, автоочистка при закрытии вкладки
+    const uid = firebase.auth().currentUser.uid;
+    const presRef = firebase.database().ref('chat/presence/' + uid);
+    firebase.database().ref('.info/connected').on('value', snap => {
+        if (snap.val()) {
+            presRef.onDisconnect().remove();
+            presRef.set({ nick: rfNick, email: rfMyEmail, since: firebase.database.ServerValue.TIMESTAMP });
+        }
+    });
+    if (chatPresenceListener) chatDbRef.child('presence').off('value', chatPresenceListener);
+    chatPresenceListener = chatDbRef.child('presence').on('value', s => {
+        rfOnlineCache = s.val() || {};
+        const n = Object.keys(rfOnlineCache).length;
+        document.getElementById('rfChatOnline').textContent = 'Онлайн: ' + n;
+    });
+
+    // Кнопки
+    chatSendBtn.onclick = rfChatSendNow;
+    document.getElementById('rfChatClearBtn').onclick = async function() {
+        if (!rfIsAdmin()) return;
+        if (!confirm('Удалить ВСЕ сообщения чата?')) return;
+        try { await chatDbRef.child('messages').remove(); } catch (e) { alert('Ошибка: ' + e.message); }
+    };
+}
+
+function rfChatSendNow() {
+    const text = chatInputEl.value.trim();
+    if (!text) return;
+    const reply = rfReplyTo ? { nick: rfReplyTo.nick, text: rfReplyTo.text } : null;
+    rfReplyTo = null; replyBarEl.style.display = 'none';
+    chatInputEl.value = '';
+    if (rfChatMode === 'rest' && chatDbRef) {
+        chatDbRef.child('messages').push({
+            email: rfMyEmail, nick: rfNick, text: text,
+            ts: firebase.database.ServerValue.TIMESTAMP,
+            replyTo: reply
+        }).then(() => { try { rfChatCleanupOld(); } catch (e) {} })
+          .catch(e => { chatInputEl.value = text; alert('Не удалось отправить: ' + e.message); });
+    } else {
+        chatMessagesEl.insertAdjacentHTML('beforeend',
+            `<div class="rf-chat-msg is-me"><span class="author">${esc(rfNick)}</span> <span class="text">${esc(text)}</span></div>`);
+        chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+    }
+}
+
+function renderChatMessages(arr) {
+    let maxTs = rfChatSeenTs;
+    arr.forEach(m => { if (m.ts && m.ts > maxTs) maxTs = m.ts; });
+    if (rfChatMinimized) {
+        arr.forEach(m => {
+            if (m.ts && m.ts > rfChatSeenTs && !(rfMyEmail && m.email === rfMyEmail)) rfChatUnread++;
+        });
+        rfChatUpdateBadge();
+    }
+    rfChatSeenTs = maxTs;
+    chatMessagesEl.innerHTML = '';
+    const isAdmin = rfIsAdmin();
+    arr.forEach(m => {
+        const div = document.createElement('div');
+        div.className = 'rf-chat-msg' + (rfMyEmail && m.email === rfMyEmail ? ' is-me' : '');
+        let html = `<span class="author" data-nick="${esc(m.nick)}">${esc(m.nick)}</span> <span class="time">${m.ts ? fmtTime(m.ts) : ''}</span>`;
+        if (m.replyTo) html += `<span class="replyto">↩ в ответ ${esc(m.replyTo.nick)}: ${esc(String(m.replyTo.text).slice(0, 60))}</span>`;
+        html += `<div class="text">${esc(m.text)}</div>`;
+        if (isAdmin) html += `<button class="rf-msg-del" data-mid="${esc(m.key)}" title="Удалить сообщение">✕</button>`;
+        div.innerHTML = html;
+        chatMessagesEl.appendChild(div);
+    });
+    if (!arr.length) chatMessagesEl.innerHTML = '<div class="rf-chat-system">Сообщений пока нет</div>';
+    chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+    chatMessagesEl.querySelectorAll('.author').forEach(a => a.addEventListener('click', () => {
+        rfReplyTo = { nick: a.dataset.nick, text: (a.parentElement.querySelector('.text') || {}).textContent || '' };
+        replyTextEl.textContent = '↩ ' + a.dataset.nick;
+        replyBarEl.style.display = 'flex';
+        chatInputEl.focus();
+    }));
+    chatMessagesEl.querySelectorAll('.rf-msg-del').forEach(b => b.addEventListener('click', async () => {
+        if (!confirm('Удалить сообщение?')) return;
+        try { await chatDbRef.child('messages/' + b.dataset.mid).remove(); } catch (e) { alert('Ошибка удаления: ' + e.message); }
+    }));
+}
+let rfReplyTo = null;
+
+// Онлайн-тоггл: всплывающий список
+document.getElementById('rfChatOnline').addEventListener('click', () => {
+    let pop = document.getElementById('rfOnlinePopup');
+    if (pop) { pop.remove(); return; }
+    pop = document.createElement('div');
+    pop.id = 'rfOnlinePopup';
+    pop.className = 'rf-online-popup';
+    const keys = Object.keys(rfOnlineCache);
+    const renderRows = (lastVisit) => {
+        const rows = keys.length
+            ? keys.map(k => {
+                const u = rfOnlineCache[k] || {};
+                const lv = lastVisit && u.email && lastVisit[u.email];
+                return `<div class="rf-online-row" data-nick="${esc(u.nick || '')}"><span class="rf-online-nick">${esc(u.nick || '?')}</span><span class="rf-online-since">${u.since ? 'с ' + fmtTime(u.since) : ''}${lv ? ' · был: ' + fmtTime(lv) : ''}</span></div>`;
+            }).join('')
+            : '<div class="rf-online-empty">Пока никого</div>';
+        pop.innerHTML = rows;
+        pop.querySelectorAll('.rf-online-row').forEach(r => r.addEventListener('click', () => {
+            chatInputEl.value = r.dataset.nick + ', ';
+            chatInputEl.focus();
+            pop.remove();
+        }));
+    };
+    if (rfIsAdmin()) {
+        firebase.database().ref('logs/visits').once('value').then(s => {
+            const all = s.val() || {};
+            const last = {};
+            Object.values(all).forEach(visits => Object.values(visits).forEach(v => {
+                if (v && v.email && v.ts && (!last[v.email] || v.ts > last[v.email])) last[v.email] = v.ts;
+            }));
+            renderRows(last);
+        }).catch(() => renderRows(null));
+    } else {
+        renderRows(null);
+    }
+    document.getElementById('rfChatColumn').appendChild(pop);
+});
+
+function rfChatStartDemo() {
+    rfChatMode = 'demo';
+    chatSendBtn.onclick = rfChatSendNow;
+    renderChatMessages([
+        { key: 'd1', nick: 'Серёга', text: 'Карп на кукурузу на Мостиках — топ', ts: Date.now() - 3600000 },
+        { key: 'd2', nick: 'Дима', text: 'Кто на Десну в субботу?', ts: Date.now() - 1800000 }
+    ]);
+    document.getElementById('rfChatOnline').textContent = 'Онлайн: 2 (демо)';
+}
+
+chatSendBtn.addEventListener('click', rfChatSendNow);
+chatInputEl.addEventListener('keydown', e => { if (e.key === 'Enter') rfChatSendNow(); });
+document.getElementById('rfReplyCancel').addEventListener('click', () => { rfReplyTo = null; replyBarEl.style.display = 'none'; });
+/* --- Сворачивание чата в иконку со счётчиком непрочитанных --- */
+let rfChatMinimized = false;
+let rfChatUnread = 0;
+let rfChatSeenTs = 0;
+let rfChatIconEl = null;
+function rfChatUpdateBadge() {
+    const badge = document.getElementById('rfChatUnreadBadge');
+    if (!badge) return;
+    if (rfChatUnread > 0) {
+        badge.style.display = 'block';
+        badge.textContent = rfChatUnread > 99 ? '99+' : String(rfChatUnread);
+    } else {
+        badge.style.display = 'none';
+    }
+}
+function rfChatEnsureIcon() {
+    if (rfChatIconEl) return rfChatIconEl;
+    rfChatIconEl = document.createElement('button');
+    rfChatIconEl.type = 'button';
+    rfChatIconEl.className = 'rf-chat-icon';
+    rfChatIconEl.title = 'Открыть чат';
+    rfChatIconEl.innerHTML = '💬<span class="rf-unread" id="rfChatUnreadBadge"></span>';
+    const saved = localStorage.getItem('rfChatIconPos');
+    if (saved) {
+        try {
+            const p = JSON.parse(saved);
+            rfChatIconEl.style.left = p.x + 'px';
+            rfChatIconEl.style.top = p.y + 'px';
+        } catch (e) {}
+    }
+    let suppressClick = false;
+    let drag = null;
+    rfChatIconEl.addEventListener('pointerdown', (e) => {
+        const r = rfChatIconEl.getBoundingClientRect();
+        drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
+        rfChatIconEl.setPointerCapture(e.pointerId);
+        e.preventDefault();
+    });
+    rfChatIconEl.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const x = Math.min(Math.max(4, e.clientX - drag.dx), window.innerWidth - rfChatIconEl.offsetWidth - 4);
+        const y = Math.min(Math.max(4, e.clientY - drag.dy), window.innerHeight - rfChatIconEl.offsetHeight - 4);
+        if (Math.abs(x - (parseFloat(rfChatIconEl.style.left) || 0)) > 1 || Math.abs(y - (parseFloat(rfChatIconEl.style.top) || 0)) > 1) drag.moved = true;
+        rfChatIconEl.style.left = x + 'px';
+        rfChatIconEl.style.top = y + 'px';
+    });
+    rfChatIconEl.addEventListener('pointerup', (e) => {
+        if (drag && drag.moved) {
+            suppressClick = true;
+            setTimeout(() => { suppressClick = false; }, 0);
+            localStorage.setItem('rfChatIconPos', JSON.stringify({ x: parseFloat(rfChatIconEl.style.left) || 0, y: parseFloat(rfChatIconEl.style.top) || 0 }));
+            e.preventDefault();
+        }
+        drag = null;
+    });
+    rfChatIconEl.addEventListener('click', () => {
+        if (suppressClick) { suppressClick = false; return; }
+        const col = document.getElementById('rfChatColumn');
+        col.classList.remove('rf-hidden');
+        if (!col.classList.contains('rf-floated')) rfChatRemovePlaceholder();
+        rfChatIconEl.style.display = 'none';
+        rfChatMinimized = false;
+        rfChatUnread = 0;
+        rfChatSeenTs = Date.now();
+        rfChatUpdateBadge();
+        chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+    });
+    document.body.appendChild(rfChatIconEl);
+    return rfChatIconEl;
+}
+let rfChatPlaceholder = null;
+function rfChatMakePlaceholder() {
+    const col = document.getElementById('rfChatColumn');
+    if (rfChatPlaceholder || !col.parentNode) return;
+    rfChatPlaceholder = document.createElement('div');
+    rfChatPlaceholder.style.width = '340px';
+    rfChatPlaceholder.style.flexShrink = '0';
+    col.parentNode.insertBefore(rfChatPlaceholder, col);
+}
+function rfChatRemovePlaceholder() {
+    if (rfChatPlaceholder) { rfChatPlaceholder.remove(); rfChatPlaceholder = null; }
+}
+function rfChatMinimize() {
+    const col = document.getElementById('rfChatColumn');
+    rfChatMakePlaceholder();
+    col.classList.add('rf-hidden');
+    rfChatMinimized = true;
+    const icon = rfChatEnsureIcon();
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem('rfChatIconPos') || 'null'); } catch (e) {}
+    if (saved && typeof saved.x === 'number' && typeof saved.y === 'number') {
+        // иконка встаёт на своё сохранённое перетаскиванием место
+        icon.style.left = Math.min(Math.max(4, saved.x), window.innerWidth - icon.offsetWidth - 4) + 'px';
+        icon.style.top = Math.min(Math.max(4, saved.y), window.innerHeight - icon.offsetHeight - 4) + 'px';
+    } else {
+        // позиция ещё не сохранялась — ставим в угол окна чата
+        const r = col.getBoundingClientRect();
+        icon.style.left = Math.min(Math.max(4, r.left), window.innerWidth - icon.offsetWidth - 4) + 'px';
+        icon.style.top = Math.min(Math.max(4, r.top), window.innerHeight - icon.offsetHeight - 4) + 'px';
+        localStorage.setItem('rfChatIconPos', JSON.stringify({ x: parseFloat(icon.style.left), y: parseFloat(icon.style.top) }));
+    }
+    icon.style.display = 'inline-block';
+}
+document.getElementById('rfChatCollapseBtn').addEventListener('click', rfChatMinimize);
+
+/* --- Открепить/прикрепить: явное позиционирование + перетаскивание за заголовок --- */
+document.getElementById('rfChatFloatBtn').addEventListener('click', function() {
+    const col = document.getElementById('rfChatColumn');
+    if (col.classList.contains('rf-floated')) {
+        col.classList.remove('rf-floated');
+        col.style.left = '';
+        col.style.top = '';
+        rfChatRemovePlaceholder();
+        this.textContent = '⇱';
+        this.title = 'Открепить чат (сделать плавающим)';
+    } else {
+        const r = col.getBoundingClientRect();
+        rfChatMakePlaceholder();
+        col.classList.add('rf-floated');
+        col.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 300)) + 'px';
+        col.style.top = Math.max(8, r.top) + 'px';
+        this.textContent = '⇲';
+        this.title = 'Прикрепить чат';
+    }
+});
+(function rfChatDrag() {
+    const col = document.getElementById('rfChatColumn');
+    const head = document.getElementById('rfChatHeader');
+    let drag = null;
+    head.addEventListener('mousedown', function(e) {
+        if (!col.classList.contains('rf-floated')) return;
+        if (e.target.closest('button') || e.target.closest('.rf-online-toggle')) return;
+        const r = col.getBoundingClientRect();
+        drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+        e.preventDefault();
+    });
+    window.addEventListener('mousemove', function(e) {
+        if (!drag) return;
+        col.style.left = Math.max(4, e.clientX - drag.dx) + 'px';
+        col.style.top = Math.max(4, e.clientY - drag.dy) + 'px';
+    });
+    window.addEventListener('mouseup', function() { drag = null; });
+})();
+
+
+/* ==============================================
+   9. ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ (SDK, единый формат — ДЕРЕВО)
+   В knowledge хранится нативное дерево (НЕ строка!):
+     baits: [...], lures: [...],
+     fish: { <id>: {...} },
+     locations: { <rfPathEnc(имя)>: {name, spots:[...]} },
+     pits: { <rfPathEnc("локация | точка")>: [ {...} ] }
+   Смешивать строку и подузлы нельзя — этим база и слетала.
+   ============================================== */
+let cloudPushTimer = null;
+let pendingRemote = null;
+let cloudPullBound = false;
+let cloudHealScheduled = false;
+
+function scheduleCloudPush() {
+    clearTimeout(cloudPushTimer);
+    setBadge('pending');
+    cloudPushTimer = setTimeout(pushCloud, 1200);
+}
+function setBadge(state) {
+    const b = document.getElementById('rfDbBadge');
+    if (!b) return;
+    b.classList.remove('rf-db-badge-ok', 'rf-db-badge-err', 'rf-db-badge-sync', 'rf-db-badge-pending');
+    if (state === 'ok') { b.textContent = 'База: облачная ✓'; b.classList.add('rf-db-badge-ok'); }
+    else if (state === 'err') { b.textContent = 'База: ошибка'; b.classList.add('rf-db-badge-err'); }
+    else if (state === 'sync') { b.textContent = 'База: синхронизация…'; b.classList.add('rf-db-badge-sync'); }
+    else if (state === 'pending') { b.textContent = 'База: сохранение…'; b.classList.add('rf-db-badge-pending'); }
+    else { b.textContent = 'База: локальная'; }
+}
+
+function rfPathEnc(s) {
+    return encodeURIComponent(String(s))
+        .replace(/\./g, '%2E').replace(/\$/g, '%24').replace(/#/g, '%23')
+        .replace(/\[/g, '%5B').replace(/\]/g, '%5D');
+}
+function rfPathDec(s) {
+    try { return decodeURIComponent(String(s)); } catch (e) { return String(s); }
+}
+
+/* Разбор пришедшего из облака: строка | старая обёртка {database:{v}} | дерево */
+function rfUnwrapAny(raw) {
+    let t = raw, legacy = false;
+    if (typeof t === 'string') {
+        try { t = JSON.parse(t); } catch (e) { return null; }
+        legacy = true;
+    }
+    if (t && typeof t === 'object' && t.database && typeof t.database === 'object' && t.database.v) {
+        t = t.database.v;
+        legacy = true;
+        if (typeof t === 'string') { try { t = JSON.parse(t); } catch (e2) { return null; } }
+    }
+    return { tree: t, legacy: legacy };
+}
+
+/* Дерево облака -> локальный вид (объекты -> массивы, ключи декодируются) */
+function cloudFromTree(tree) {
+    if (!tree || typeof tree !== 'object') return null;
+    function toArr(v) {
+        if (Array.isArray(v)) return v.slice();
+        if (v && typeof v === 'object') {
+            const keys = Object.keys(v);
+            const num = keys.filter(k => /^\d+$/.test(k));
+            if (num.length === keys.length) return num.sort((a, b) => Number(a) - Number(b)).map(k => v[k]);
+            return keys.map(k => v[k]);
+        }
+        return [];
+    }
+    let fish;
+    if (Array.isArray(tree.fish)) fish = tree.fish.slice();
+    else if (tree.fish && typeof tree.fish === 'object') {
+        fish = Object.keys(tree.fish).map(k => { const f = Object.assign({}, tree.fish[k] || {}); if (!f.id) f.id = k; return f; });
+    } else fish = [];
+    let locations;
+    if (Array.isArray(tree.locations)) locations = tree.locations.slice();
+    else if (tree.locations && typeof tree.locations === 'object') {
+        locations = Object.keys(tree.locations).map(k => { const l = Object.assign({}, tree.locations[k] || {}); if (!l.name) l.name = rfPathDec(k); return l; });
+    } else locations = [];
+    let pits = {};
+    if (tree.pits && typeof tree.pits === 'object' && !Array.isArray(tree.pits)) {
+        Object.keys(tree.pits).forEach(k => { pits[rfPathDec(k)] = tree.pits[k]; });
+    }
+    return { baits: toArr(tree.baits), lures: toArr(tree.lures), fish: fish, locations: locations, pits: pits };
+}
+
+/* Локальная база -> дерево для облака */
+function dbToCloudTree(d) {
+    d = d || db;
+    const fish = {};
+    (Array.isArray(d.fish) ? d.fish : []).forEach(f => { if (f && f.id) fish[String(f.id)] = f; });
+    const locations = {};
+    (Array.isArray(d.locations) ? d.locations : []).forEach(l => { if (l && l.name) locations[rfPathEnc(l.name)] = l; });
+    const pits = {};
+    const sp = d.pits && typeof d.pits === 'object' ? d.pits : {};
+    Object.keys(sp).forEach(k => { pits[rfPathEnc(k)] = sp[k]; });
+    return { baits: (d.baits || []).slice(), lures: (d.lures || []).slice(), fish: fish, locations: locations, pits: pits };
+}
+
+/* Слияние: объединение по ключам; приоритет у облака,
+   отсутствующие в облаке ключи восполняются из локальной копии */
+function mergeDb(incoming, local) {
+    local = local || {};
+    function unionArr(a, b) {
+        const out = [], seen = new Set();
+        (a || []).concat(b || []).forEach(x => {
+            if (typeof x !== 'string' || !x.trim()) return;
+            if (!seen.has(x)) { seen.add(x); out.push(x); }
+        });
+        return out;
+    }
+    const out = {};
+    out.baits = unionArr(incoming.baits, local.baits);
+    out.lures = unionArr(incoming.lures, local.lures);
+
+    const fishMap = new Map();
+    (Array.isArray(local.fish) ? local.fish : []).forEach(f => { if (f && f.id) fishMap.set(String(f.id), f); });
+    (Array.isArray(incoming.fish) ? incoming.fish : []).forEach(f => {
+        if (!f || !f.id) return;
+        const prev = fishMap.get(String(f.id)) || {};
+        fishMap.set(String(f.id), Object.assign({}, prev, f));
+    });
+    out.fish = Array.from(fishMap.values());
+
+    const locMap = new Map();
+    (Array.isArray(local.locations) ? local.locations : []).forEach(l => { if (l && l.name) locMap.set(l.name, l); });
+    (Array.isArray(incoming.locations) ? incoming.locations : []).forEach(l => {
+        if (!l || !l.name) return;
+        const prev = locMap.get(l.name) || {};
+        locMap.set(l.name, Object.assign({}, prev, l));
+    });
+    out.locations = Array.from(locMap.values());
+
+    out.pits = Object.assign({}, local.pits || {}, incoming.pits || {});
+    return out;
+}
+
+/* Дозаполнение из стартового набора. Срабатывает, только когда элементов
+   стало МЕНЬШЕ, чем в стартовом наборе: удалять интерфейс не умеет,
+   значит это след порчи данных */
+function rfTopUp(merged) {
+    function addMissing(arr, srcArr) {
+        const have = new Set(arr);
+        (srcArr || []).forEach(x => { if (!have.has(x)) { have.add(x); arr.push(x); } });
+        return arr;
+    }
+    if (merged.baits.length < initialDB.baits.length) merged.baits = addMissing(merged.baits, initialDB.baits);
+    if (merged.lures.length < initialDB.lures.length) merged.lures = addMissing(merged.lures, initialDB.lures);
+    if (merged.fish.length < initialDB.fish.length) {
+        const have = new Set(merged.fish.map(f => f.id));
+        initialDB.fish.forEach(f => { if (f && f.id && !have.has(f.id)) merged.fish.push(JSON.parse(JSON.stringify(f))); });
+    }
+    if (merged.locations.length < initialDB.locations.length) {
+        const have = new Set(merged.locations.map(l => l.name));
+        initialDB.locations.forEach(l => { if (l && l.name && !have.has(l.name)) merged.locations.push(JSON.parse(JSON.stringify(l))); });
+    }
+    return merged;
+}
+
+/* Нормализация: чистка мусора; рыбы и локации без точек не отбрасываются */
+function normalizeDb(raw, fallback) {
+    function toArr(v) {
+        if (Array.isArray(v)) return v;
+        if (v && typeof v === 'object') {
+            const keys = Object.keys(v);
+            const numKeys = keys.filter(k => /^\d+$/.test(k)).sort((a, b) => Number(a) - Number(b));
+            if (numKeys.length === keys.length) return numKeys.map(k => v[k]);
+            return keys.map(k => v[k]);
+        }
+        return [];
+    }
+    const fb = fallback || initialDB;
+    const out = {};
+
+    out.baits = toArr(raw && raw.baits).filter(x => typeof x === 'string' && x.trim());
+    out.lures = toArr(raw && raw.lures).filter(x => typeof x === 'string' && x.trim());
+    if (!out.baits.length) out.baits = (fb.baits || []).slice();
+    if (!out.lures.length) out.lures = (fb.lures || []).slice();
+
+    let locs = toArr(raw && raw.locations).filter(l => l && l.name);
+    if (!locs.length) locs = (fb.locations || []).filter(l => l && l.name);
+    out.locations = locs.map(l => ({ name: String(l.name), spots: (Array.isArray(l.spots) ? l.spots : []).map(s => String(s)) }));
+
+    let fishArr = toArr(raw && raw.fish).filter(f => f && f.name);
+    if (!fishArr.length) fishArr = (fb.fish || []).filter(f => f && f.name);
+    out.fish = fishArr.map(f => ({
+        id: f.id ? String(f.id) : 'f' + Math.random().toString(36).slice(2),
+        name: String(f.name),
+        weight: f.weight !== undefined && f.weight !== null ? String(f.weight) : '?',
+        spots: (Array.isArray(f.spots) ? f.spots : [])
+            .filter(s => s && s.location && s.spot && Array.isArray(s.baits) && s.baits.length)
+            .map(s => ({ location: String(s.location), spot: String(s.spot), baits: [...new Set(s.baits.map(b => String(b)))] })),
+        nobite: (Array.isArray(f.nobite || f.clean) ? (f.nobite || f.clean) : [])
+            .filter(n => n && n.bait && n.location && n.spot)
+            .map(n => ({ bait: String(n.bait), location: String(n.location), spot: String(n.spot) }))
+    })).filter((f, i, arr) => arr.findIndex(x => x.name.toLowerCase() === f.name.toLowerCase()) === i);
+    out.baits = [...new Set((out.baits || []).map(b => String(b).trim()).filter(Boolean))];
+    out.lures = [...new Set((out.lures || []).map(b => String(b).trim()).filter(Boolean))];
+
+
+    out.pits = {};
+    const rp = raw && raw.pits;
+    if (rp && typeof rp === 'object') {
+        Object.keys(rp).forEach(k => {
+            const arr = toArr(rp[k]).filter(p => p && typeof p === 'object');
+            if (arr.length) out.pits[k] = arr;
+        });
+    }
+    if (!Object.keys(out.pits).length && fb.pits) out.pits = Object.assign({}, fb.pits);
+
+    return out;
+}
+
+/* Полная загрузка из облака (кнопка «Синхронизация с БД») */
+async function pullCloudFull() {
+    if (!fbConfigAvailable || !ensureFirebaseInit() || !rfMyEmail) return;
+    try {
+        setBadge('sync');
+        const snap = await firebase.database().ref('knowledge').once('value');
+        const raw = snap.val();
+        if (!raw) { await pushCloud(); return; }
+        applyRemote(raw);
+        setBadge('ok');
+    } catch (e) { console.warn('pullCloudFull:', e); setBadge('err'); }
+}
+
+/* Полная запись базы в облако — теперь ДЕРЕВОМ, а не строкой */
+async function pushCloud() {
+    if (!fbConfigAvailable || !ensureFirebaseInit() || !rfMyEmail) return;
+    try {
+        setBadge('sync');
+        const tree = dbToCloudTree(db);
+        await firebase.database().ref('knowledge').set(JSON.parse(JSON.stringify(tree)));
+        setBadge('ok');
+    } catch (e) {
+        console.warn('Ошибка синхронизации:', e);
+        setBadge('err');
+    }
+}
+
+/* Точечная запись одного узла в облако */
+function cloudSet(path, value) {
+    if (!fbConfigAvailable || !ensureFirebaseInit() || !rfMyEmail) return;
+    setBadge('sync');
+    firebase.database().ref('knowledge/' + path).set(value)
+        .then(() => setBadge('ok'))
+        .catch(e => { console.warn('cloudSet', path, e); setBadge('err'); });
+}
+
+/* Замена массива целиком (наживки/блесны) */
+function cloudReplaceArray(path, arr) {
+    if (!fbConfigAvailable || !ensureFirebaseInit() || !rfMyEmail) return;
+    setBadge('sync');
+    firebase.database().ref('knowledge/' + path).set(arr)
+        .then(() => setBadge('ok'))
+        .catch(e => { console.warn('cloudReplaceArray', path, e); setBadge('err'); });
+}
+
+/* После saveDB(): точечная запись в облако только изменённого узла */
+function rfCloudAfterSave() {
+    if (!fbConfigAvailable || !ensureFirebaseInit() || !rfMyEmail) return;
+    if (currentFormType === 'fish') {
+        if (rfSavedFishId) {
+            const fishObj = db.fish.find(f => f.id === rfSavedFishId);
+            if (fishObj) cloudSet('fish/' + rfPathEnc(rfSavedFishId), fishObj);
+        }
+    } else if (currentFormType === 'bait' || currentFormType === 'lure') {
+        const arrName = currentFormType === 'bait' ? 'baits' : 'lures';
+        const arr = currentFormType === 'bait' ? db.baits : db.lures;
+        cloudReplaceArray(arrName, arr);
+        db.fish.forEach(f => cloudSet('fish/' + rfPathEnc(f.id), f));
+    } else if (currentFormType === 'location') {
+        if (rfSavedLocName) {
+            const locObj = db.locations.find(l => l.name === rfSavedLocName);
+            if (locObj) cloudSet('locations/' + rfPathEnc(rfSavedLocName), locObj);
+            if (currentEditId && currentEditId !== rfSavedLocName) {
+                firebase.database().ref('knowledge/locations/' + rfPathEnc(currentEditId)).remove()
+                    .catch(e => console.warn('loc remove', e));
+            }
+        }
+    } else if (currentFormType === 'spotFish' || currentFormType === 'addFishToSpot') {
+        if (rfSavedFishId) {
+            const fishObj = db.fish.find(f => f.id === rfSavedFishId);
+            if (fishObj) cloudSet('fish/' + rfPathEnc(rfSavedFishId), fishObj);
+        }
+        cloudReplaceArray('baits', db.baits);
+    }
+}
+
+/* Применение данных из облака. Полное облако — источник истины;
+   неполное/старое — сливается с локальным и «лечится» полной перезаписью */
+function applyRemote(remote) {
+    const parsed = rfUnwrapAny(remote);
+    if (!parsed || !parsed.tree || typeof parsed.tree !== 'object') return;
+    const incoming = cloudFromTree(parsed.tree);
+    if (!incoming) return;
+    const complete = ['baits', 'lures', 'fish', 'locations'].every(k => parsed.tree[k] !== undefined);
+    let normalized;
+    if (complete && !parsed.legacy) {
+        normalized = normalizeDb(incoming, null);
+    } else {
+        normalized = normalizeDb(rfTopUp(mergeDb(incoming, db)), null);
+    }
+    if (JSON.stringify(normalized) !== JSON.stringify(db)) {
+        db = normalized;
+        saveDB();
+        renderApp();
+    }
+    if ((!complete || parsed.legacy) && !cloudHealScheduled && fbConfigAvailable && ensureFirebaseInit() && rfMyEmail) {
+        cloudHealScheduled = true;
+        setTimeout(pushCloud, 1500);
+    }
+}
+
+function startCloudSync() {
+    if (!fbConfigAvailable || !ensureFirebaseInit()) return;
+    if (cloudPullBound) return;
+    cloudPullBound = true;
+    setBadge('sync');
+    firebase.database().ref('knowledge').on('value', snap => {
+        const raw = snap.val();
+        if (!raw) { pushCloud(); return; }
+        if (modal.classList.contains('active')) {
+            pendingRemote = raw;
+        } else {
+            applyRemote(raw);
+        }
+        setBadge('ok');
+    }, err => {
+        console.warn('Ошибка получения данных:', err);
+        setBadge('err');
+    });
+}
+
+/* ==============================================
+   10. ВХОД И ЗАПУСК (через Firebase SDK, единственный путь)
+   ============================================== */
+function hideLogin() {
+    const ov = document.getElementById('rfLoginOverlay');
+    if (ov) ov.classList.add('rf-login-hidden');
+}
+
+function rfShowErr(msg) {
+    const el = document.getElementById('rfLoginErr');
+    if (el) el.textContent = msg;
+}
+
+// Инициализация Firebase и наблюдение за состоянием входа
+if (fbConfigAvailable && typeof firebase !== 'undefined') {
+    ensureFirebaseInit();
+
+    firebase.auth().onAuthStateChanged(user => {
+        if (user) {
+            rfMyEmail = user.email || '';
+            rfMyUid = user.uid;
+            rfNick = (rfMyEmail.split('@')[0] || 'Рыбак').trim() || 'Рыбак';
+            rfApplyRoleUI();
+            try {
+                firebase.database().ref('roles/' + user.uid).on('value', s => {
+                    rfCloudRoles[user.uid] = s.val();
+                    rfRoleLoaded = true;
+                    rfApplyRoleUI();
+                });
+            } catch (e) { console.warn('Роль из облака:', e); }
+            document.getElementById('rfLoginPass').value = '';
+            hideLogin();
+            try {
+                const logRef = firebase.database().ref('logs/visits/' + user.uid + '/' + Date.now());
+                const writeLog = (ip) => {
+                    logRef.set({ email: user.email || '', nick: rfNick, ip: ip || 'нет данных', ts: Date.now() }).catch(() => {});
+                    firebase.database().ref('logs/visits/' + user.uid).limitToLast(51).once('value').then(s => {
+                        const keys = Object.keys(s.val() || {});
+                        if (keys.length > 50) keys.slice(0, keys.length - 50).forEach(k => firebase.database().ref('logs/visits/' + user.uid + '/' + k).remove().catch(() => {}));
+                    }).catch(() => {});
+                };
+                fetch('https://api.ipify.org?format=json').then(r => r.json()).then(d => writeLog(d.ip)).catch(() => writeLog(null));
+            } catch (e) { console.warn('Лог посещений:', e); }
+            try {
+                if (rfGetRole() !== 'admin') {
+                    const reqRef = firebase.database().ref('roleRequests/' + user.uid);
+                    reqRef.once('value').then(s => {
+                        if (!s.exists()) reqRef.set({ email: user.email || '', nick: rfNick, ts: Date.now(), status: 'new' }).catch(() => {});
+                    }).catch(() => {});
+                }
+            } catch (e) {}
+            startCloudSync();
+            try { rfChatStartRest(); } catch (e) { console.warn('Чат:', e); }
+        } else {
+            rfMyEmail = null;
+            rfMyUid = null;
+            rfRoleLoaded = false;
+            rfApplyRoleUI();
+        }
+    });
+    const loginForm = document.getElementById('rfLoginForm');
+    const loginBtn = loginForm ? loginForm.querySelector('button[type="submit"]') : null;
+    if (loginForm) {
+        loginForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            loginForm.setAttribute('data-rf-bound', '1');
+            const email = document.getElementById('rfLoginEmail').value.trim();
+            const pass = document.getElementById('rfLoginPass').value;
+            rfShowErr('');
+            if (!email || !pass) { rfShowErr('Введите логин и пароль.'); return; }
+            loginBtn.disabled = true;
+            loginBtn.textContent = 'Входим…';
+            firebase.auth().signInWithEmailAndPassword(email, pass)
+                .then(() => {
+                    loginBtn.disabled = false;
+                    loginBtn.textContent = 'Войти';
+                    document.getElementById('rfLoginPass').value = '';
+                    // Дальше сработает onAuthStateChanged и скроет окно
+                })
+                .catch(err => {
+                    loginBtn.disabled = false;
+                    loginBtn.textContent = 'Войти';
+                    const map = {
+                        'auth/invalid-email': 'Неверный формат логина.',
+                        'auth/user-not-found': 'Пользователь не найден. Проверьте логин.',
+                        'auth/wrong-password': 'Неверный пароль.',
+                        'auth/invalid-credential': 'Неверный логин или пароль.',
+                        'auth/too-many-requests': 'Слишком много попыток. Подождите минуту.',
+                        'auth/network-request-failed': 'Сеть недоступна. Проверьте интернет.'
+                    };
+                    rfShowErr(map[err && err.code] || ('Ошибка: ' + ((err && err.message) || 'неизвестно')));
+                });
+        });
+    }
+
+    const demoBtn = document.getElementById('rfLoginDemo');
+    if (demoBtn) {
+        demoBtn.addEventListener('click', () => {
+            rfApplyRoleUI();
+            hideLogin();
+            rfChatStartDemo();
+        });
+    }
+} else {
+    // Firebase не настроен — показываем демо-кнопку и понятное сообщение
+    const demoWrap = document.getElementById('rfLoginDemoWrap');
+    if (demoWrap) demoWrap.style.display = 'block';
+    const demoBtn = document.getElementById('rfLoginDemo');
+    if (demoBtn) {
+        demoBtn.addEventListener('click', () => {
+            rfApplyRoleUI();
+            hideLogin();
+            rfChatStartDemo();
+        });
+    }
+}
+
+/* Кнопка принудительной синхронизации из облака */
+const syncBtn = document.getElementById('rfSyncFromCloud');
+if (syncBtn) syncBtn.addEventListener('click', () => {
+    if (!confirm('Загрузить последние данные из облака? Несохранённые локальные изменения будут потеряны.')) return;
+    pullCloudFull();
+});
+/* Кнопка выхода из аккаунта */
+const logoutBtn = document.getElementById('rfLogoutBtn');
+if (logoutBtn) logoutBtn.addEventListener('click', () => {
+    if (!confirm('Выйти из аккаунта?')) return;
+    try {
+        const u = firebase.auth().currentUser;
+        if (u) firebase.database().ref('chat/presence/' + u.uid).remove().catch(() => {});
+    } catch (e) {}
+    firebase.auth().signOut().catch(() => {});
+    location.reload();
+});
+
+/* === РЕЗЕРВНАЯ КОПИЯ, ВОССТАНОВЛЕНИЕ, РОЛИ И ЗАЯВКИ, ЧИСТКА ЧАТА === */
+window.rfBackupSave = function () {
+    if (!rfIsAdmin()) { alert('Только администратор.'); return; }
+    try {
+        const data = JSON.stringify({ v: 1, ts: Date.now(), db: dbToCloudTree(db) }, null, 2);
+        const blob = new Blob([data], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'RF-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch (e) { alert('Ошибка: ' + e.message); }
+};
+window.rfBackupRestore = function (inp) {
+    if (!rfIsAdmin()) { alert('Только администратор.'); return; }
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = function () {
+        let parsed;
+        try { parsed = JSON.parse(reader.result); } catch (e) { alert('Файл не похож на копию (не JSON).'); return; }
+        const raw = parsed && parsed.db ? parsed.db : parsed;
+        if (!raw || typeof raw !== 'object' || (raw.fish === undefined && raw.baits === undefined && raw.locations === undefined)) {
+            alert('В файле нет данных базы.'); return;
+        }
+        if (!confirm('Восстановить базу из файла? Текущие данные в облаке и локально будут заменены.')) return;
+        try {
+            const unwrapped = rfUnwrapAny(raw);
+            const tree = unwrapped && unwrapped.tree ? unwrapped.tree : raw;
+            const restored = normalizeDb(cloudFromTree(tree) || raw, null);
+            db = restored;
+            saveDB();
+            renderApp();
+            pushCloud();
+            alert('База восстановлена и отправлена в облако.');
+        } catch (e) { alert('Ошибка восстановления: ' + e.message); }
+    };
+    reader.readAsText(f);
+};
+window.rfOpenRequests = function () {
+
+    if (!rfIsAdmin()) return;
+    const ov = document.createElement('div');
+    ov.id = 'rfReqOverlay';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;';
+    ov.innerHTML = '<div style="background:#2a2a2a;border:1px solid #444;border-radius:12px;max-width:600px;width:100%;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.5);"><div style="padding:15px 20px;border-bottom:1px solid #444;display:flex;justify-content:space-between;align-items:center;"><h3 style="margin:0;color:#f3c94d;font-size:18px;">👥 Управление ролями</h3><button id="rfReqClose" style="background:none;border:none;color:#888;font-size:20px;cursor:pointer;">✕</button></div><div id="rfReqBody" style="padding:20px;overflow-y:auto;flex:1;">Загрузка…</div></div>';
+    document.body.appendChild(ov);
+    ov.querySelector('#rfReqClose').addEventListener('click', () => ov.remove());
+    ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
+    const body = ov.querySelector('#rfReqBody');
+    const btn = (label, color, action, uid, current) =>
+        `<button data-uid="${esc(uid)}" data-action="${action}" class="rf-req-btn" style="background:${color};border:none;color:#fff;padding:6px 10px;border-radius:6px;cursor:pointer;${current ? 'box-shadow:0 0 0 2px #f3c94d inset;' : ''}">${label}</button>`;
+    Promise.all([
+        firebase.database().ref('roles').once('value'),
+        firebase.database().ref('logs/visits').once('value'),
+        firebase.database().ref('roleRequests').once('value')
+    ]).then(([roleSnap, logSnap, reqSnap]) => {
+        const roles = roleSnap.val() || {};
+        const visits = logSnap.val() || {};
+        const reqs = reqSnap.val() || {};
+        const users = {};
+        const ensure = (uid) => { if (!users[uid]) users[uid] = { email: '', nick: '', last: 0 }; return users[uid]; };
+        Object.keys(visits).forEach(uid => {
+            const list = Object.values(visits[uid] || {}).filter(Boolean).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+            if (list.length) {
+                const u = ensure(uid);
+                u.email = u.email || list[0].email || '';
+                u.nick = u.nick || list[0].nick || '';
+                u.last = Math.max(u.last, list[0].ts || 0);
+            }
+        });
+        Object.keys(reqs).forEach(uid => {
+            const r = reqs[uid] || {};
+            const u = ensure(uid);
+            u.email = u.email || r.email || '';
+            u.nick = u.nick || r.nick || '';
+            u.last = Math.max(u.last, r.ts || 0);
+        });
+        Object.keys(roles).forEach(uid => ensure(uid));
+        const myUid = firebase.auth().currentUser && firebase.auth().currentUser.uid;
+        const roleLabel = (r) => r === 'admin' ? 'администратор' : r === 'editor' ? 'редактор' : r === 'viewer' ? 'читатель' : 'нет роли';
+        const keys = Object.keys(users).sort((a, b) => {
+            const ra = roles[a] === 'admin' ? 0 : roles[a] ? 1 : 2;
+            const rb = roles[b] === 'admin' ? 0 : roles[b] ? 1 : 2;
+            if (ra !== rb) return ra - rb;
+            const na = (users[a].nick || users[a].email || a).toLowerCase();
+            const nb = (users[b].nick || users[b].email || b).toLowerCase();
+            return na.localeCompare(nb);
+        });
+        if (!keys.length) { body.innerHTML = '<div style="color:#666;text-align:center;">Пока нет известных пользователей.</div>'; return; }
+        body.innerHTML = keys.map(uid => {
+            const u = users[uid];
+            const role = roles[uid];
+            const isMe = uid === myUid;
+            const title = (u.nick || u.email || uid.slice(0, 8) + '…') + (isMe ? ' — вы' : '');
+            const sub = [u.email || '', u.last ? 'был: ' + fmtTime(u.last) : '', 'роль: ' + roleLabel(role)].filter(Boolean).join(' · ');
+            const buttons = [
+                role !== 'admin' ? btn('Editor', '#2e7d32', 'editor', uid, role === 'editor') : '',
+                role !== 'admin' ? btn('Viewer', '#555', 'viewer', uid, role === 'viewer') : '',
+                !isMe ? btn('Забрать роль', '#8b3a3a', 'remove', uid, false) : ''
+            ].filter(Boolean).join('');
+            return `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;background:#222;padding:10px;border-radius:6px;margin-bottom:10px;border:1px solid #333;flex-wrap:wrap;">
+                <div style="min-width:180px;"><b style="color:#f3c94d;">${esc(title)}</b><div style="color:#aaa;font-size:12px;">${esc(sub)}</div></div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">${buttons}</div>
+            </div>`;
+        }).join('');
+        body.querySelectorAll('.rf-req-btn').forEach(b => b.addEventListener('click', () => {
+            const uid = b.dataset.uid, action = b.dataset.action;
+            const done = () => { ov.remove(); rfOpenRequests(); };
+            if (action === 'remove') {
+                if (!confirm('Забрать роль? Пользователь останется с доступом на чтение без редактирования.')) return;
+                firebase.database().ref('roles/' + uid).remove()
+                    .then(() => { alert('Роль забрана.'); done(); })
+                    .catch(e => alert('Ошибка: ' + e.message));
+            } else {
+                const updates = {};
+                updates['roles/' + uid] = action;
+                updates['roleRequests/' + uid] = null;
+                firebase.database().ref().update(updates)
+                    .then(() => { alert('Роль назначена: ' + (action === 'editor' ? 'редактор' : 'читатель')); done(); })
+                    .catch(e => alert('Ошибка: ' + e.message));
+            }
+        }));
+    }).catch(e => { body.innerHTML = '<div style="color:#f66;">Ошибка: ' + esc(e.message) + '</div>'; });
+};
+window.rfChatCleanupOld = function () {
+    if (!rfIsAdmin()) return;
+    const now = Date.now();
+    const last = parseInt(localStorage.getItem('rfChatCleanupTs') || '0', 10);
+    if (now - last < 600000) return;
+    localStorage.setItem('rfChatCleanupTs', String(now));
+    if (!chatDbRef) return;
+    chatDbRef.child('messages').once('value').then(s => {
+        const vals = s.val() || {};
+        const keys = Object.keys(vals);
+        if (keys.length <= 500) return;
+        keys.sort((a, b) => (vals[a].ts || 0) - (vals[b].ts || 0));
+        const upd = {};
+        keys.slice(0, keys.length - 500).forEach(k => { upd[k] = null; });
+        return chatDbRef.child('messages').update(upd);
+    }).catch(() => {});
+};
+(function () {
+    const bk = document.getElementById('rfBackupBtn');
+    const rs = document.getElementById('rfRestoreBtn');
+    const rq = document.getElementById('rfRequestsBtn');
+    if (bk) bk.addEventListener('click', rfBackupSave);
+    if (rs) rs.addEventListener('click', () => {
+        const inp = document.createElement('input');
+        inp.type = 'file';
+        inp.accept = '.json,application/json';
+        inp.addEventListener('change', () => rfBackupRestore(inp));
+        inp.click();
+    });
+    if (rq) rq.addEventListener('click', rfOpenRequests);
+})();
+
+/* Стартовый рендер */
+renderApp();
+</script>
+<script>
+/* === RF PATCH V12: распаковка обёртки базы + рыба без точек ловли === */
+(function () {
+    'use strict';
+
+    /* 1. Распаковка старой обёртки {database:{ts, v}} — база внутри database.v */
+    function rfUnwrap(raw) {
+        if (raw && typeof raw === 'object' && raw.database && typeof raw.database === 'object' && raw.database.v) {
+            return raw.database.v;
+        }
+        return raw;
+    }
+
+    let __rfWasWrapped = false;
+    let __rfMigrated = false;
+
+    /* 2. Дополнение normalizeDb: рыбы без точек не отбрасываются */
+    if (typeof normalizeDb === 'function') {
+        const origNormalize = normalizeDb;
+        normalizeDb = function (raw, fallback) {
+            const unwrapped = rfUnwrap(raw);
+            if (unwrapped !== raw) __rfWasWrapped = true;
+            const out = origNormalize.call(this, unwrapped, fallback);
+            let list = unwrapped && unwrapped.fish ? unwrapped.fish : [];
+            if (!Array.isArray(list)) list = Object.keys(list || {}).map(k => list[k]);
+            const have = new Set(out.fish.map(f => f.name));
+            list.forEach(f => {
+                if (f && f.name && !have.has(String(f.name))) {
+                    have.add(String(f.name));
+                    out.fish.push({
+                        id: f.id ? String(f.id) : 'f' + Math.random().toString(36).slice(2),
+                        name: String(f.name),
+                        weight: (f.weight !== undefined && f.weight !== null) ? String(f.weight) : '?',
+                        spots: []
+                    });
+                }
+            });
+            return out;
+        };
+    }
+
+    /* 3. Разовая миграция: перезаписать облако в стандартном формате */
+    function rfMigrateIfNeeded() {
+        if (__rfWasWrapped && !__rfMigrated && typeof pushCloud === 'function' && typeof rfMyEmail !== 'undefined' && rfMyEmail) {
+            __rfMigrated = true;
+            console.log('RF: обнаружена старая обёртка базы, перезаписываю облако в новый формат');
+            pushCloud();
+        }
+    }
+
+    if (typeof applyRemote === 'function') {
+        const origApply = applyRemote;
+        applyRemote = function (remote) {
+            origApply.call(this, remote);
+            rfMigrateIfNeeded();
+        };
+    }
+    if (typeof pullCloudFull === 'function') {
+        const origPull = pullCloudFull;
+        pullCloudFull = async function () {
+            await origPull.call(this);
+            rfMigrateIfNeeded();
+        };
+    }
+    /* Отложенная миграция для стартового пути (он идёт мимо applyRemote) */
+    setTimeout(rfMigrateIfNeeded, 2000);
+
+    /* Отладочный доступ: в консоли страницы наберите __rfPatch */
+    window.__rfPatch = {
+        get wasWrapped() { return __rfWasWrapped; },
+        get migrated() { return __rfMigrated; },
+        reset() { __rfWasWrapped = false; __rfMigrated = false; }
+    };
+
+    console.log('RF patch V12 активен: распаковка обёртки + защита рыб без точек');
+})();
+</script>
+
+</body>
+</html>
