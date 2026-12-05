@@ -357,7 +357,7 @@
                     <span id="rfSizeValue">100%</span>
                 </div>
                 <button class="rf-btn rf-btn-secondary rf-refresh-btn" id="rfRefreshFrame" type="button" title="Обновить страницу игры">⟳ Обновить</button>
-                <span class="rf-db-badge" id="rfDbBadge" title="Статус базы знаний">База: локальная</span><span class="rf-db-badge" id="rfVerBadge" title="Версия сборки">v4.3</span>
+                <span class="rf-db-badge" id="rfDbBadge" title="Статус базы знаний">База: локальная</span><span class="rf-db-badge" id="rfVerBadge" title="Версия сборки">v4.3.1</span>
                 <button class="rf-btn rf-btn-secondary" id="rfSyncFromCloud" type="button" title="Загрузить данные из облака в локальную копию">⟲ Синхронизация с БД</button>
                 <button class="rf-btn rf-btn-secondary" id="rfBackupBtn" type="button" title="Скачать резервную копию базы (JSON)" style="display:none">💾 Копия</button>
                 <button class="rf-btn rf-btn-secondary" id="rfRestoreBtn" type="button" title="Восстановить базу из файла копии" style="display:none">♻ Восстановить</button>
@@ -820,10 +820,10 @@ function createCard(title, subtitle, bodyHtml, editCallback, tailHtml) {
         </div>
         <div class="rf-card-body">
             ${bodyHtml}
+            ${tailHtml || ''}
             <div style="margin-top: 15px; text-align: right;">
                 <button class="rf-edit-btn" onclick="event.stopPropagation(); ${editCallback}">✎ Редактировать</button>
             </div>
-            ${tailHtml || ''}
         </div>
     `;
     card.querySelector('.rf-card-header').addEventListener('click', () => {
