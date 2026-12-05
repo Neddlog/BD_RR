@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Реальная Рыбалка — Игра и База Знаний (BD_RR_v4)</title>
+    <title>Реальная Рыбалка — Игра и База Знаний (BD_RR_v4.1)</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -139,6 +139,8 @@
         .rf-card-title { color: #f3c94d; font-weight: 700; font-size: 16px; margin: 0; }
         .rf-card-stats { font-size: 12px; color: #aaa; margin-top: 4px; }
         .rf-card-body { display: none; padding: 15px; border-top: 1px solid #444; background: #252525; font-size: 13px; }
+        .rf-fishimg { width: 100%; max-height: 280px; object-fit: contain; border-radius: 10px; display: block; margin: 0 0 8px; background: #0d1522; min-height: 40px; }
+        .rf-trophyrow { color: #ffd54a; font-size: 12px; font-weight: 700; padding: 0 0 8px; }
         .rf-card.expanded .rf-card-body { display: block; }
         .rf-card.expanded .rf-card-header { background: #333; border-bottom: 1px solid #444; }
         .rf-detail-group { margin-bottom: 12px; }
@@ -353,7 +355,7 @@
                     <span id="rfSizeValue">100%</span>
                 </div>
                 <button class="rf-btn rf-btn-secondary rf-refresh-btn" id="rfRefreshFrame" type="button" title="Обновить страницу игры">⟳ Обновить</button>
-                <span class="rf-db-badge" id="rfDbBadge" title="Статус базы знаний">База: локальная</span>
+                <span class="rf-db-badge" id="rfDbBadge" title="Статус базы знаний">База: локальная</span><span class="rf-db-badge" id="rfVerBadge" title="Версия сборки">v4.1</span>
                 <button class="rf-btn rf-btn-secondary" id="rfSyncFromCloud" type="button" title="Загрузить данные из облака в локальную копию">⟲ Синхронизация с БД</button>
                 <button class="rf-btn rf-btn-secondary" id="rfBackupBtn" type="button" title="Скачать резервную копию базы (JSON)" style="display:none">💾 Копия</button>
                 <button class="rf-btn rf-btn-secondary" id="rfRestoreBtn" type="button" title="Восстановить базу из файла копии" style="display:none">♻ Восстановить</button>
@@ -577,6 +579,7 @@ const FIREBASE_CONFIG = {
     projectId: "real-fishing-team",
     appId: "1:403900270180:web:30e3d22aa349f096b64171"
 };
+const IMG_BASE = 'https://raw.githubusercontent.com/Neddlog/BD_RR/refs/heads/main/Fish_PNG/';
 const fbConfigAvailable = FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey.indexOf('ВАШ') === -1;
 /* === РОЛИ УЧЁТНЫХ ЗАПИСЕЙ ===
    admin  — редактирование базы + модерация чата
@@ -781,6 +784,12 @@ if (savedTab) {
    4. УТИЛИТЫ РЕНДЕРА
    ============================================== */
 function esc(s) {
+
+function trophyLabel(t) {
+    const n = parseFloat(String(t).replace(',', '.'));
+    if (isNaN(n)) return String(t);
+    return n < 1 ? Math.round(n * 1000) + ' г' : (Math.round(n * 100) / 100 + ' кг');
+}
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
                     .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
@@ -820,7 +829,14 @@ function renderFish(searchTerm = '') {
     const term = searchTerm.toLowerCase();
         db.fish.forEach(fish => {
         if (!fish.name.toLowerCase().includes(term)) return;
-        let spotsHtml = '<div class="rf-detail-group"><div class="rf-detail-label">Где и на что ловить:</div><div class="rf-detail-value">';
+        let spotsHtml = '';
+        if (fish.img !== undefined && fish.img !== null) {
+            spotsHtml += `<img class="rf-fishimg" loading="lazy" src="${IMG_BASE}${fish.img}.png" alt="${esc(fish.name)}">`;
+        }
+        if (fish.trophy) {
+            spotsHtml += `<div class="rf-trophyrow">Зачётный от ${trophyLabel(fish.trophy)}</div>`;
+        }
+        spotsHtml += '<div class="rf-detail-group"><div class="rf-detail-label">Где и на что ловить:</div><div class="rf-detail-value">';
         fish.spots.forEach(s => {
             const baitsTags = s.baits.map(b => `<span class="rf-tag bait rf-goto" data-tab="baits" data-name="${esc(b)}">${esc(b)}</span>`).join('');
             spotsHtml += `<div style="margin-bottom:8px;"><span class="rf-tag loc rf-goto" data-tab="locations" data-name="${esc(s.location)}" data-spot="${esc(s.spot)}">${esc(s.location)} — ${esc(s.spot)}</span><br>${baitsTags}</div>`;
@@ -2096,13 +2112,15 @@ function normalizeDb(raw, fallback) {
         id: f.id ? String(f.id) : 'f' + Math.random().toString(36).slice(2),
         name: String(f.name),
         weight: f.weight !== undefined && f.weight !== null ? String(f.weight) : '?',
+        trophy: (f.trophy !== undefined && f.trophy !== null && f.trophy !== '') ? String(f.trophy) : undefined,
+        img: (f.img !== undefined && f.img !== null) ? f.img : undefined,
         spots: (Array.isArray(f.spots) ? f.spots : [])
             .filter(s => s && s.location && s.spot && Array.isArray(s.baits) && s.baits.length)
             .map(s => ({ location: String(s.location), spot: String(s.spot), baits: [...new Set(s.baits.map(b => String(b)))] })),
         nobite: (Array.isArray(f.nobite || f.clean) ? (f.nobite || f.clean) : [])
             .filter(n => n && n.bait && n.location && n.spot)
             .map(n => ({ bait: String(n.bait), location: String(n.location), spot: String(n.spot) }))
-    })).filter((f, i, arr) => arr.findIndex(x => x.name.toLowerCase() === f.name.toLowerCase()) === i);
+    })).filter((f, i, arr) => arr.findIndex(x => x.id === f.id) === i);
     out.baits = [...new Set((out.baits || []).map(b => String(b).trim()).filter(Boolean))];
     out.lures = [...new Set((out.lures || []).map(b => String(b).trim()).filter(Boolean))];
 
