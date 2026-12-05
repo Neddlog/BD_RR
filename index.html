@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Реальная Рыбалка — Игра и База Знаний (BD_RR_v4.1)</title>
+    <title>Реальная Рыбалка — Игра и База Знаний (BD_RR_v4.2)</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -141,6 +141,8 @@
         .rf-card-body { display: none; padding: 15px; border-top: 1px solid #444; background: #252525; font-size: 13px; }
         .rf-fishimg { width: 100%; max-height: 280px; object-fit: contain; border-radius: 10px; display: block; margin: 0 0 8px; background: #0d1522; min-height: 40px; }
         .rf-trophyrow { color: #ffd54a; font-size: 12px; font-weight: 700; padding: 0 0 8px; }
+        .rf-imgbtn { background: #2a3644; color: #ffd54a; border: 1px solid #ffd54a; border-radius: 8px; padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .rf-imgbtn:hover { background: #ffd54a; color: #1a2330; }
         .rf-card.expanded .rf-card-body { display: block; }
         .rf-card.expanded .rf-card-header { background: #333; border-bottom: 1px solid #444; }
         .rf-detail-group { margin-bottom: 12px; }
@@ -355,7 +357,7 @@
                     <span id="rfSizeValue">100%</span>
                 </div>
                 <button class="rf-btn rf-btn-secondary rf-refresh-btn" id="rfRefreshFrame" type="button" title="Обновить страницу игры">⟳ Обновить</button>
-                <span class="rf-db-badge" id="rfDbBadge" title="Статус базы знаний">База: локальная</span><span class="rf-db-badge" id="rfVerBadge" title="Версия сборки">v4.1</span>
+                <span class="rf-db-badge" id="rfDbBadge" title="Статус базы знаний">База: локальная</span><span class="rf-db-badge" id="rfVerBadge" title="Версия сборки">v4.2</span>
                 <button class="rf-btn rf-btn-secondary" id="rfSyncFromCloud" type="button" title="Загрузить данные из облака в локальную копию">⟲ Синхронизация с БД</button>
                 <button class="rf-btn rf-btn-secondary" id="rfBackupBtn" type="button" title="Скачать резервную копию базы (JSON)" style="display:none">💾 Копия</button>
                 <button class="rf-btn rf-btn-secondary" id="rfRestoreBtn" type="button" title="Восстановить базу из файла копии" style="display:none">♻ Восстановить</button>
@@ -790,6 +792,13 @@ function trophyLabel(t) {
     if (isNaN(n)) return String(t);
     return n < 1 ? Math.round(n * 1000) + ' г' : (Math.round(n * 100) / 100 + ' кг');
 }
+
+function loadFishImg(btn, fishId) {
+    const fish = db.fish.find(f => f.id === fishId);
+    if (!fish || fish.img === undefined || fish.img === null) return;
+    const wrap = btn.parentElement;
+    wrap.innerHTML = `<img class="rf-fishimg" src="${IMG_BASE}${fish.img}.png" alt="${esc(fish.name)}">`;
+}
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
                     .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
@@ -830,12 +839,6 @@ function renderFish(searchTerm = '') {
         db.fish.forEach(fish => {
         if (!fish.name.toLowerCase().includes(term)) return;
         let spotsHtml = '';
-        if (fish.img !== undefined && fish.img !== null) {
-            spotsHtml += `<img class="rf-fishimg" loading="lazy" src="${IMG_BASE}${fish.img}.png" alt="${esc(fish.name)}">`;
-        }
-        if (fish.trophy) {
-            spotsHtml += `<div class="rf-trophyrow">Зачётный от ${trophyLabel(fish.trophy)}</div>`;
-        }
         spotsHtml += '<div class="rf-detail-group"><div class="rf-detail-label">Где и на что ловить:</div><div class="rf-detail-value">';
         fish.spots.forEach(s => {
             const baitsTags = s.baits.map(b => `<span class="rf-tag bait rf-goto" data-tab="baits" data-name="${esc(b)}">${esc(b)}</span>`).join('');
@@ -849,7 +852,9 @@ function renderFish(searchTerm = '') {
             });
             spotsHtml += '</div></div>';
         }
-        const card = createCard(fish.name, `Макс. вес: <b>${fish.weight} кг</b>`, spotsHtml, `openForm('fish', '${fish.id}')`);
+        const trophyLine = fish.trophy ? `<div style="color:#ffd54a; font-weight:700;">Зачётный от ${trophyLabel(fish.trophy)}</div>` : '';
+        const imgBtn = (fish.img !== undefined && fish.img !== null) ? `<div style="margin:0 0 10px;"><button class="rf-imgbtn" onclick="event.stopPropagation(); loadFishImg(this, '${fish.id}')">🖼 Как выглядит</button></div>` : '';
+        const card = createCard(fish.name, `${trophyLine}Макс. вес: <b>${fish.weight} кг</b>`, imgBtn + spotsHtml, `openForm('fish', '${fish.id}')`);
         grid.appendChild(card);
     });
     if (grid.children.length === 0) grid.innerHTML = '<p style="color:#888; grid-column: 1/-1; text-align:center;">Рыба не найдена.</p>';
