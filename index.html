@@ -357,7 +357,7 @@
                     <span id="rfSizeValue">100%</span>
                 </div>
                 <button class="rf-btn rf-btn-secondary rf-refresh-btn" id="rfRefreshFrame" type="button" title="Обновить страницу игры">⟳ Обновить</button>
-                <span class="rf-db-badge" id="rfDbBadge" title="Статус базы знаний">База: локальная</span><span class="rf-db-badge" id="rfVerBadge" title="Версия сборки">v4.2</span>
+                <span class="rf-db-badge" id="rfDbBadge" title="Статус базы знаний">База: локальная</span><span class="rf-db-badge" id="rfVerBadge" title="Версия сборки">v4.2.1</span>
                 <button class="rf-btn rf-btn-secondary" id="rfSyncFromCloud" type="button" title="Загрузить данные из облака в локальную копию">⟲ Синхронизация с БД</button>
                 <button class="rf-btn rf-btn-secondary" id="rfBackupBtn" type="button" title="Скачать резервную копию базы (JSON)" style="display:none">💾 Копия</button>
                 <button class="rf-btn rf-btn-secondary" id="rfRestoreBtn" type="button" title="Восстановить базу из файла копии" style="display:none">♻ Восстановить</button>
@@ -785,8 +785,6 @@ if (savedTab) {
 /* ==============================================
    4. УТИЛИТЫ РЕНДЕРА
    ============================================== */
-function esc(s) {
-
 function trophyLabel(t) {
     const n = parseFloat(String(t).replace(',', '.'));
     if (isNaN(n)) return String(t);
@@ -799,6 +797,8 @@ function loadFishImg(btn, fishId) {
     const wrap = btn.parentElement;
     wrap.innerHTML = `<img class="rf-fishimg" src="${IMG_BASE}${fish.img}.png" alt="${esc(fish.name)}">`;
 }
+
+function esc(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
                     .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
