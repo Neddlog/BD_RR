@@ -97,7 +97,7 @@
             color: #fff; padding: 10px 14px; border-radius: 8px; outline: none; font-size: 14px;
         }
         .rf-search-input:focus { border-color: #f3c94d; }
-        body.rf-viewer [onclick^="openForm"], body.rf-viewer .rf-pit-form { display: none !important; } body.rf-viewer [onclick^="saveForm"], body.rf-viewer [onclick^="addPit"], body.rf-viewer [onclick^="delPit"], body.rf-viewer .rf-edit-btn, body.rf-viewer .rf-mini-edit { display: none !important; }
+        body.rf-viewer [onclick^="openForm"], body.rf-viewer .rf-pit-form { display: none !important; } body.rf-viewer [onclick^="saveForm"], body.rf-viewer [onclick^="addPit"], body.rf-viewer [onclick^="delPit"], body.rf-viewer .rf-edit-btn, body.rf-viewer .rf-mini-edit, body.rf-viewer .rf-add-fish-btn { display: none !important; }
         #rfGameContainer.rf-collapsed { height: 0 !important; min-height: 0 !important; overflow: hidden; border: none; padding: 0; margin: 0; visibility: hidden; }
         .rf-game-frame-wrap.rf-collapsed { height: 0 !important; min-height: 0 !important; overflow: hidden; border: none; padding: 0; margin: 0; visibility: hidden; }
         .rf-check-list { max-height: 260px; overflow-y: auto; background: #262626; border: 1px solid #444; border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
@@ -153,6 +153,7 @@
             margin: 2px 4px 2px 0; border: 1px solid #444;
         }
         .rf-tag.bait { background: rgba(76, 175, 80, 0.15); color: #81c784; border-color: rgba(76, 175, 80, 0.3); }
+        .rf-tag.lure { background: rgba(156, 39, 176, 0.2); color: #ce93d8; border-color: rgba(156, 39, 176, 0.35); }
         .rf-tag.fish { background: rgba(33, 150, 243, 0.15); color: #64b5f6; border-color: rgba(33, 150, 243, 0.3); }
         .rf-tag.loc { background: rgba(243, 201, 77, 0.15); color: #f3c94d; border-color: rgba(243, 201, 77, 0.3); }
         .rf-edit-btn {
@@ -357,7 +358,7 @@
                     <span id="rfSizeValue">100%</span>
                 </div>
                 <button class="rf-btn rf-btn-secondary rf-refresh-btn" id="rfRefreshFrame" type="button" title="Обновить страницу игры">⟳ Обновить</button>
-                <span class="rf-db-badge" id="rfDbBadge" title="Статус базы знаний">База: локальная</span><span class="rf-db-badge" id="rfVerBadge" title="Версия сборки">v4.3.1</span>
+                <span class="rf-db-badge" id="rfDbBadge" title="Статус базы знаний">База: локальная</span><span class="rf-db-badge" id="rfVerBadge" title="Версия сборки">v4.3.3</span>
                 <button class="rf-btn rf-btn-secondary" id="rfSyncFromCloud" type="button" title="Загрузить данные из облака в локальную копию">⟲ Синхронизация с БД</button>
                 <button class="rf-btn rf-btn-secondary" id="rfBackupBtn" type="button" title="Скачать резервную копию базы (JSON)" style="display:none">💾 Копия</button>
                 <button class="rf-btn rf-btn-secondary" id="rfRestoreBtn" type="button" title="Восстановить базу из файла копии" style="display:none">♻ Восстановить</button>
@@ -807,6 +808,12 @@ function esc(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
                     .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
+
+function rfBaitTag(name) {
+    const n = esc(name);
+    if (db.lures && db.lures.indexOf(name) !== -1) return '<span class="rf-tag lure rf-goto" data-tab="lures" data-name="' + n + '">' + n + '</span>';
+    return '<span class="rf-tag bait rf-goto" data-tab="baits" data-name="' + n + '">' + n + '</span>';
+}
 function createCard(title, subtitle, bodyHtml, editCallback, tailHtml) {
     const card = document.createElement('div');
     card.className = 'rf-card';
@@ -847,14 +854,14 @@ function renderFish(searchTerm = '') {
         let spotsHtml = '';
         spotsHtml += '<div class="rf-detail-group"><div class="rf-detail-label">Где и на что ловить:</div><div class="rf-detail-value">';
         fish.spots.forEach(s => {
-            const baitsTags = s.baits.map(b => `<span class="rf-tag bait rf-goto" data-tab="baits" data-name="${esc(b)}">${esc(b)}</span>`).join('');
+            const baitsTags = s.baits.map(b => rfBaitTag(b)).join('');
             spotsHtml += `<div style="margin-bottom:8px;"><span class="rf-tag loc rf-goto" data-tab="locations" data-name="${esc(s.location)}" data-spot="${esc(s.spot)}">${esc(s.location)} — ${esc(s.spot)}</span><br>${baitsTags}</div>`;
         });
         spotsHtml += '</div></div>';
         if (fish.nobite && fish.nobite.length) {
             spotsHtml += '<div class="rf-detail-group"><div class="rf-detail-label" style="color:#80d8ff;">Только эта рыба (без прилова):</div><div class="rf-detail-value">';
             fish.nobite.forEach(n => {
-                spotsHtml += `<div style="margin-bottom:4px; color:#80d8ff;"><span class="rf-tag bait rf-goto" data-tab="baits" data-name="${esc(n.bait)}">${esc(n.bait)}</span> — <span class="rf-tag loc rf-goto" data-tab="locations" data-name="${esc(n.location)}" data-spot="${esc(n.spot)}">${esc(n.location)} — ${esc(n.spot)}</span></div>`;
+                spotsHtml += `<div style="margin-bottom:4px; color:#80d8ff;">${rfBaitTag(n.bait)} — <span class="rf-tag loc rf-goto" data-tab="locations" data-name="${esc(n.location)}" data-spot="${esc(n.spot)}">${esc(n.location)} — ${esc(n.spot)}</span></div>`;
             });
             spotsHtml += '</div></div>';
         }
@@ -910,7 +917,7 @@ function renderLocations(searchTerm = '') {
                 fish.spots.forEach(s => {
                     if (s.location === loc.name && s.spot === spotName) {
                         if (fish.name.toLowerCase().includes(term)) spotMatches = true;
-                        const baitsTags = s.baits.map(b => `<span class="rf-tag bait rf-goto" data-tab="baits" data-name="${esc(b)}">${esc(b)}</span>`).join('');
+                        const baitsTags = s.baits.map(b => rfBaitTag(b)).join('');
                         fishHtml += `<div class="rf-fishline"><span class="rf-tag fish rf-goto" data-tab="fish" data-name="${esc(fish.name)}">${esc(fish.name)}</span> ${baitsTags}<button type="button" class="rf-mini-edit" data-fish="${esc(fish.id)}" data-loc="${esc(loc.name)}" data-spot="${esc(spotName)}" title="Редактировать рыбу на этой точке">✎</button></div>`;
                     }
                 });
@@ -2283,6 +2290,80 @@ function rfShowErr(msg) {
     if (el) el.textContent = msg;
 }
 
+/* ==============================================
+   КОНТРОЛЬ СЕССИЙ: новый вход вытесняет предыдущие
+   Не-админы (редакторы и читатели) — максимум 2 живых сессии.
+   Админ — без лимита. Пульс раз в минуту, мёртвые (>15 мин
+   без пульса) чистятся при входе, закрытая вкладка
+   освобождает место сама через onDisconnect.
+   ============================================== */
+let rfSessionId = null;
+let rfSessionRef = null;
+let rfSessionBeat = null;
+let rfSessionKick = null;
+let rfSessionOnDisc = null;
+const RF_SESSION_FRESH = 15 * 60 * 1000;
+
+window.rfSessionsStop = function () {
+    if (rfSessionBeat) { clearInterval(rfSessionBeat); rfSessionBeat = null; }
+    rfSessionKick = null;
+    if (rfSessionRef) {
+        try { rfSessionRef.off('value'); } catch (e) {}
+        try { if (rfSessionOnDisc) rfSessionOnDisc.cancel(); } catch (e) {}
+        rfSessionRef = null;
+        rfSessionOnDisc = null;
+    }
+};
+
+window.rfSessionsStart = async function (uid) {
+    rfSessionsStop();
+    if (!uid || typeof firebase === 'undefined') return;
+    try {
+        const ref = firebase.database().ref('sessions/' + uid);
+        const roleSnap = await firebase.database().ref('roles/' + uid).once('value').catch(() => null);
+        const isAdmin = roleSnap && roleSnap.val() === 'admin';
+        const now = Date.now();
+        const snap = await ref.once('value').catch(() => null);
+        let list = snap && snap.exists() ? Object.entries(snap.val() || {}) : [];
+        // чистим протухшие записи — база не копит мусор
+        const stale = list.filter(([, s]) => !s || typeof s.lastActive !== 'number' || now - s.lastActive >= RF_SESSION_FRESH);
+        if (stale.length) {
+            const upd = {};
+            stale.forEach(([k]) => { upd[k] = null; });
+            await ref.update(upd).catch(() => {});
+            list = list.filter(([k]) => !stale.some(([sk]) => sk === k));
+        }
+        // живые сессии, от старой к новой
+        const actives = list
+            .filter(([, s]) => s && typeof s.lastActive === 'number' && now - s.lastActive < RF_SESSION_FRESH)
+            .sort((a, b) => a[1].lastActive - b[1].lastActive);
+        if (!isAdmin && actives.length >= 2) {
+            const upd = {};
+            actives.slice(0, actives.length - 1).forEach(([k]) => { upd[k] = null; });
+            await ref.update(upd).catch(() => {});
+        }
+        rfSessionId = ref.push().key;
+        rfSessionRef = ref.child(rfSessionId);
+        await rfSessionRef.set({
+            started: firebase.database.ServerValue.TIMESTAMP,
+            lastActive: firebase.database.ServerValue.TIMESTAMP,
+            device: String(navigator.userAgent || '').slice(0, 80)
+        });
+        rfSessionBeat = setInterval(() => {
+            rfSessionRef.child('lastActive').set(firebase.database.ServerValue.TIMESTAMP).catch(() => {});
+        }, 60000);
+        rfSessionOnDisc = rfSessionRef.onDisconnect();
+        rfSessionOnDisc.remove().catch(() => {});
+        rfSessionKick = function () {
+            rfSessionsStop();
+            try { sessionStorage.setItem('rfKickMsg', '1'); } catch (e) {}
+            try { firebase.auth().signOut().catch(() => {}); } catch (e) {}
+            location.reload();
+        };
+        rfSessionRef.on('value', s => { if (!s.exists() && rfSessionKick) rfSessionKick(); });
+    } catch (e) { console.warn('Сессии:', e); }
+};
+
 // Инициализация Firebase и наблюдение за состоянием входа
 if (fbConfigAvailable && typeof firebase !== 'undefined') {
     ensureFirebaseInit();
@@ -2322,12 +2403,19 @@ if (fbConfigAvailable && typeof firebase !== 'undefined') {
                 }
             } catch (e) {}
             startCloudSync();
+            try { rfSessionsStart(user.uid); } catch (e) { console.warn('Сессии:', e); }
             try { rfChatStartRest(); } catch (e) { console.warn('Чат:', e); }
         } else {
             rfMyEmail = null;
             rfMyUid = null;
             rfRoleLoaded = false;
             rfApplyRoleUI();
+            try {
+                if (sessionStorage.getItem('rfKickMsg')) {
+                    sessionStorage.removeItem('rfKickMsg');
+                    rfShowErr('Вход выполнен с другого устройства. Сессия завершена.');
+                }
+            } catch (e) {}
         }
     });
     const loginForm = document.getElementById('rfLoginForm');
@@ -2401,6 +2489,7 @@ if (logoutBtn) logoutBtn.addEventListener('click', () => {
         const u = firebase.auth().currentUser;
         if (u) firebase.database().ref('chat/presence/' + u.uid).remove().catch(() => {});
     } catch (e) {}
+    try { rfSessionsStop(); } catch (e) {}
     firebase.auth().signOut().catch(() => {});
     location.reload();
 });
