@@ -299,7 +299,10 @@
         .rf-login-err { color: #ff8a80; font-size: 12px; min-height: 16px; margin-top: 8px; }
         .rf-login-demo { display: none; margin-top: 12px; text-align: center; }
         .rf-login-demo button { background: none; border: 1px solid #3a4150; color: #9aa3ad; border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 12px; }
-    </style>
+    
+.rf-item-ico { width: 34px; height: 34px; object-fit: contain; vertical-align: middle; margin-right: 8px; }
+.rf-tab-ico { width: 20px; height: 20px; object-fit: contain; vertical-align: -4px; margin-right: 6px; }
+</style>
 </head>
 <body>
 <script>
@@ -358,7 +361,7 @@
                     <span id="rfSizeValue">100%</span>
                 </div>
                 <button class="rf-btn rf-btn-secondary rf-refresh-btn" id="rfRefreshFrame" type="button" title="Обновить страницу игры">⟳ Обновить</button>
-                <span class="rf-db-badge" id="rfDbBadge" title="Статус базы знаний">База: локальная</span><span class="rf-db-badge" id="rfVerBadge" title="Версия сборки">v4.3.3</span>
+                <span class="rf-db-badge" id="rfDbBadge" title="Статус базы знаний">База: локальная</span><span class="rf-db-badge" id="rfVerBadge" title="Версия сборки">v4.4.7</span>
                 <button class="rf-btn rf-btn-secondary" id="rfSyncFromCloud" type="button" title="Загрузить данные из облака в локальную копию">⟲ Синхронизация с БД</button>
                 <button class="rf-btn rf-btn-secondary" id="rfBackupBtn" type="button" title="Скачать резервную копию базы (JSON)" style="display:none">💾 Копия</button>
                 <button class="rf-btn rf-btn-secondary" id="rfRestoreBtn" type="button" title="Восстановить базу из файла копии" style="display:none">♻ Восстановить</button>
@@ -383,7 +386,7 @@
                 <button class="rf-tab-btn active" data-tab="baits">🐛 Наживки</button>
                 <button class="rf-tab-btn" data-tab="lures">🎣 Блесны</button>
                 <button class="rf-tab-btn" data-tab="fish">🐟 Рыбы</button>
-                <button class="rf-tab-btn" data-tab="locations">📍 Локации</button>
+                <button class="rf-tab-btn" data-tab="locations">✈ Локации</button>
             </div>
             <div class="rf-tab-content active" id="tab-baits">
                 <div class="rf-toolbar">
@@ -479,12 +482,102 @@
    ============================================== */
 const initialDB = {
     baits: [
-        "Живец", "Мясо", "Червь", "Мотыль", "Опарыш", "Икра", "Муха", "Жук", "Кузнечик",
-        "Кукуруза", "Макуха", "Боил", "Горошек", "Хлеб", "Перловка", "Ручейник", "Короед",
-        "Ракушка", "Мидия", "Креветка", "Моллюск", "Лягушка", "Устрица", "Нереис"
+        "Червь",
+        "Хлеб",
+        "Перловка",
+        "Кукуруза",
+        "Мотыль",
+        "Муха",
+        "Опарыш",
+        "Горошек",
+        "Короед",
+        "Креветка",
+        "Макуха",
+        "Боил",
+        "Жук",
+        "Кузнечик",
+        "Живец",
+        "Лягушка",
+        "Мясо",
+        "Ракушка",
+        "Нереис",
+        "Моллюск",
+        "Кальмар",
+        "Филе рыбы",
+        "Икра",
+        "Ручейник",
+        "Кусочки краба",
+        "Филе рака",
+        "Мидия",
+        "Минога",
+        "Устрица",
+        "Морской еж",
+        "Мясо осьминога",
+        "Крупный живец",
+        "Мясо тридакны",
+        "Королевский краб",
+        "Лангуст",
+        "Гребешок",
+        "Выползок",
+        "Картошка",
+        "Медведка",
+        "Курица",
+        "Большая тушка",
+        "Пиявка",
+        "Улитка",
+        "Джеколоптерус",
+        "Богомол",
+        "Паук",
+        "Тритон",
+        "Китайская мидия",
+        "Шелкопряд",
+        "Бамбуковый червь",
+        "Водяной таракан",
+        "Мохнаторукий краб",
+        "Мороженый криль",
+        "Снежный краб",
+        "Рапан"
     ],
     lures: [
-        "Ф.рака", "Ф.рыбы", "К.живец", "К.краба", "Минога", "Кальмар", "М.еж", "М.осьминога", "М.тридакны"
+        "Каст",
+        "Окунь",
+        "Нерка",
+        "Жук",
+        "Лепесток",
+        "Вертушка 1",
+        "Вертушка 2",
+        "Вертушка 3",
+        "Булава",
+        "Твистер",
+        "Бомбер",
+        "Рак",
+        "Орбикс",
+        "Стрекоза",
+        "Мандула 1",
+        "Мандула 2",
+        "Грушка",
+        "Воблер 1",
+        "Воблер 2",
+        "Воблер 3",
+        "Воблер 4",
+        "Воблер 5",
+        "Воблер 6",
+        "Воблер 7",
+        "Поролонка 1",
+        "Поролонка 2",
+        "Поролонка 3",
+        "Спиннербейт 1",
+        "Спиннербейт 2",
+        "Пилькер 1",
+        "Пилькер 2",
+        "Пилькер 3",
+        "Дип 1",
+        "Дип 2",
+        "Дип 3",
+        "Дип 4",
+        "Проппбейт 1",
+        "Проппбейт 2",
+        "Утка"
     ],
     locations: [
         { name: "Дедушкин пруд", spots: ["Озеро", "У камней", "Кувшинки"] },
@@ -549,6 +642,26 @@ const initialDB = {
     ]
 };
 
+/* === КАРТИНКИ НАЖИВОК И БЛЁСЕН (GitHub для веба, assets/ для APK) === */
+const GITHUB_ASSET_BASE = 'https://raw.githubusercontent.com/Neddlog/BD_RR/refs/heads/main/assets/';
+const IS_LOCAL_ASSETS = (location.protocol === 'file:');
+const BAIT_IMG = { "Червь": "bait_01_cherv.png", "Хлеб": "bait_02_hleb.png", "Перловка": "bait_03_perlovka.png", "Кукуруза": "bait_04_kukuruza.png", "Мотыль": "bait_05_motyl.png", "Муха": "bait_06_muha.png", "Опарыш": "bait_07_oparysh.png", "Горошек": "bait_08_goroh.png", "Короед": "bait_09_koroed.png", "Креветка": "bait_10_krevetka.png", "Макуха": "bait_11_makuha.png", "Боил": "bait_12_boil.png", "Жук": "bait_13_zhuk.png", "Кузнечик": "bait_14_kuznechik.png", "Живец": "bait_15_zhivec.png", "Лягушка": "bait_16_lyagushka.png", "Мясо": "bait_17_myaso.png", "Ракушка": "bait_18_rakushka.png", "Нереис": "bait_19_nereis.png", "Моллюск": "bait_20_mollusk.png", "Кальмар": "bait_21_kalmar.png", "Филе рыбы": "bait_22_fryby.png", "Икра": "bait_23_ikra.png", "Ручейник": "bait_24_rucheinik.png", "Кусочки краба": "bait_25_kus_kraba.png", "Филе рака": "bait_26_fraka.png", "Мидия": "bait_27_midiya.png", "Минога": "bait_28_minoga.png", "Устрица": "bait_29_ustrica.png", "Морской еж": "bait_30_mezh.png", "Мясо осьминога": "bait_31_mosminog.png", "Крупный живец": "bait_32_kzhivec.png", "Мясо тридакны": "bait_33_tridakna.png", "Королевский краб": "bait_34_korkrab.png", "Лангуст": "bait_35_langust.png", "Гребешок": "bait_36_grebeshok.png", "Выползок": "bait_37_vypolzok.png", "Картошка": "bait_38_kartoshka.png", "Медведка": "bait_39_medvedka.png", "Курица": "bait_40_kurica.png", "Большая тушка": "bait_41_bolshtushka.png", "Пиявка": "bait_42_piyavka.png", "Улитка": "bait_43_ulitka.png", "Джеколоптерус": "bait_44_jaekelopterus.png", "Богомол": "bait_45_bogomol.png", "Паук": "bait_46_pauk.png", "Тритон": "bait_47_triton.png", "Китайская мидия": "bait_48_kmidiya.png", "Шелкопряд": "bait_49_shelkopryad.png", "Бамбуковый червь": "bait_50_bambukcherv.png", "Водяной таракан": "bait_51_vodtarakan.png", "Мохнаторукий краб": "bait_52_mohnakrab.png", "Мороженый криль": "bait_53_morojkril.png", "Снежный краб": "bait_54_snezhnykrab.png", "Рапан": "bait_55_rapan.png" };
+const LURE_IMG = { "Каст": "lure_01_kast.png", "Окунь": "lure_02_okun.png", "Нерка": "lure_03_nerka.png", "Жук": "lure_04_juk.png", "Лепесток": "lure_05_lepestok.png", "Вертушка 1": "lure_06_vr-01.png", "Вертушка 2": "lure_07_vr-02.png", "Вертушка 3": "lure_08_vr-03.png", "Булава": "lure_09_bulava.png", "Твистер": "lure_10_tvister.png", "Бомбер": "lure_11_bomber.png", "Рак": "lure_12_rak.png", "Орбикс": "lure_13_orbiks.png", "Стрекоза": "lure_14_strekoza.png", "Мандула 1": "lure_15_mandula-01.png", "Мандула 2": "lure_16_mandula-02.png", "Грушка": "lure_17_grushka.png", "Воблер 1": "lure_18_vobler-01.png", "Воблер 2": "lure_19_vobler-02.png", "Воблер 3": "lure_20_vobler-03.png", "Воблер 4": "lure_21_vobler-04.png", "Воблер 5": "lure_22_vobler-05.png", "Воблер 6": "lure_23_vobler-06.png", "Воблер 7": "lure_24_vobler-07.png", "Поролонка 1": "lure_25_porolon-01.png", "Поролонка 2": "lure_26_porolon-02.png", "Поролонка 3": "lure_27_porolon-03.png", "Спиннербейт 1": "lure_28_sb-01.png", "Спиннербейт 2": "lure_29_sb-02.png", "Пилькер 1": "lure_30_pilker-01.png", "Пилькер 2": "lure_31_pilker-02.png", "Пилькер 3": "lure_32_pilker-03.png", "Дип 1": "lure_33_dip-01.png", "Дип 2": "lure_34_dip-02.png", "Дип 3": "lure_35_dip-03.png", "Дип 4": "lure_36_dip-04.png", "Проппбейт 1": "lure_37_prop-01.png", "Проппбейт 2": "lure_38_prop-02.png", "Утка": "lure_39_dak.png" };
+const BAIT_ORDER = ["Червь", "Хлеб", "Перловка", "Кукуруза", "Мотыль", "Муха", "Опарыш", "Горошек", "Короед", "Креветка", "Макуха", "Боил", "Жук", "Кузнечик", "Живец", "Лягушка", "Мясо", "Ракушка", "Нереис", "Моллюск", "Кальмар", "Филе рыбы", "Икра", "Ручейник", "Кусочки краба", "Филе рака", "Мидия", "Минога", "Устрица", "Морской еж", "Мясо осьминога", "Крупный живец", "Мясо тридакны", "Королевский краб", "Лангуст", "Гребешок", "Выползок", "Картошка", "Медведка", "Курица", "Большая тушка", "Пиявка", "Улитка", "Джеколоптерус", "Богомол", "Паук", "Тритон", "Китайская мидия", "Шелкопряд", "Бамбуковый червь", "Водяной таракан", "Мохнаторукий краб", "Мороженый криль", "Снежный краб", "Рапан"];
+const LURE_ORDER = ["Каст", "Окунь", "Нерка", "Жук", "Лепесток", "Вертушка 1", "Вертушка 2", "Вертушка 3", "Булава", "Твистер", "Бомбер", "Рак", "Орбикс", "Стрекоза", "Мандула 1", "Мандула 2", "Грушка", "Воблер 1", "Воблер 2", "Воблер 3", "Воблер 4", "Воблер 5", "Воблер 6", "Воблер 7", "Поролонка 1", "Поролонка 2", "Поролонка 3", "Спиннербейт 1", "Спиннербейт 2", "Пилькер 1", "Пилькер 2", "Пилькер 3", "Дип 1", "Дип 2", "Дип 3", "Дип 4", "Проппбейт 1", "Проппбейт 2", "Утка"];
+const BAIT_ALIAS = {
+    "Ф.рака": "Филе рака", "Ф.рыбы": "Филе рыбы", "К.живец": "Крупный живец",
+    "К.краба": "Кусочки краба", "М.еж": "Морской еж", "М.осьминога": "Мясо осьминога",
+    "М.тридакны": "Мясо тридакны",
+    "Картофель": "Картошка",
+    "Тушка": "Большая тушка"
+};
+/* === АЛИАСЫ СТАРЫХ ИМЁН БЛЁСЕН (пользовательские записи до v4.4) === */
+const LURE_ALIAS = {
+    "Бл.рак": "Рак", "Воблер-01": "Воблер 1", "Воблер-1": "Воблер 1", "Воблер-02": "Воблер 2", "Воблер-2": "Воблер 2", "Воблер-03": "Воблер 3", "Воблер-3": "Воблер 3", "Воблер-04": "Воблер 4", "Воблер-4": "Воблер 4", "Воблер-05": "Воблер 5", "Воблер-5": "Воблер 5", "Воблер-06": "Воблер 6", "Воблер-6": "Воблер 6", "Воблер-07": "Воблер 7", "Воблер-7": "Воблер 7", "Вертушка-01": "Вертушка 1", "Вертушка-1": "Вертушка 1", "Вертушка-02": "Вертушка 2", "Вертушка-2": "Вертушка 2", "Вертушка-03": "Вертушка 3", "Вертушка-3": "Вертушка 3", "Мандула-01": "Мандула 1", "Мандула-1": "Мандула 1", "Мандула-02": "Мандула 2", "Мандула-2": "Мандула 2", "Поролон-01": "Поролонка 1", "Поролон-1": "Поролонка 1", "Поролон-02": "Поролонка 2", "Поролон-2": "Поролонка 2", "Поролон-03": "Поролонка 3", "Поролон-3": "Поролонка 3", "Пилкер-01": "Пилькер 1", "Пилкер-1": "Пилькер 1", "Пилкер-02": "Пилькер 2", "Пилкер-2": "Пилькер 2", "Пилкер-03": "Пилькер 3", "Пилкер-3": "Пилькер 3", "Дип-01": "Дип 1", "Дип-1": "Дип 1", "Дип-02": "Дип 2", "Дип-2": "Дип 2", "Дип-03": "Дип 3", "Дип-3": "Дип 3", "Дип-04": "Дип 4", "Дип-4": "Дип 4", "Спиннербейт-01": "Спиннербейт 1", "Спиннербейт-1": "Спиннербейт 1", "Спиннербейт-02": "Спиннербейт 2", "Спиннербейт-2": "Спиннербейт 2", "Проппбейт-01": "Проппбейт 1", "Проппбейт-1": "Проппбейт 1", "Проппбейт-02": "Проппбейт 2", "Проппбейт-2": "Проппбейт 2"
+};
+
+
 let db;
 try { db = JSON.parse(localStorage.getItem('rfDatabase')) || null; } catch (e) { db = null; }
 if (db && typeof db === 'object' && db.database && db.database.v) db = db.database.v;
@@ -559,6 +672,27 @@ if (!Array.isArray(db.locations)) db.locations = (db.locations && typeof db.loca
 if (!Array.isArray(db.baits)) db.baits = (db.baits && typeof db.baits === 'object') ? Object.keys(db.baits).map(k => db.baits[k]) : initialDB.baits.slice();
 if (!Array.isArray(db.lures)) db.lures = (db.lures && typeof db.lures === 'object') ? Object.keys(db.lures).map(k => db.lures[k]) : initialDB.lures.slice();
 if (!db.pits) db.pits = {};
+applyCanonicalDb(db);
+(function applyTabIcons() {
+    try {
+        const btn = document.querySelector('[data-tab="baits"]');
+        if (!btn) return;
+        const src = IS_LOCAL_ASSETS ? 'assets/ui/nazhivki_icon.png' : (GITHUB_ASSET_BASE + 'UI_PNG/nazhivki.png');
+        const img = document.createElement('img');
+        img.className = 'rf-tab-ico';
+        img.alt = '';
+        if (IS_LOCAL_ASSETS) img.dataset.fb = GITHUB_ASSET_BASE + 'UI_PNG/nazhivki.png';
+        img.onerror = function() {
+            if (this.dataset.fb) { const f = this.dataset.fb; this.dataset.fb = ''; this.src = f; return; }
+            btn.innerHTML = '🐛 Наживки';
+        };
+        img.src = src;
+        btn.innerHTML = '';
+        btn.appendChild(img);
+        btn.appendChild(document.createTextNode(' Наживки'));
+    } catch (e) {}
+})();
+
 if (!localStorage.getItem('rfDatabase')) {
     localStorage.setItem('rfDatabase', JSON.stringify(db));
 }
@@ -583,6 +717,52 @@ const FIREBASE_CONFIG = {
     appId: "1:403900270180:web:30e3d22aa349f096b64171"
 };
 const IMG_BASE = 'https://raw.githubusercontent.com/Neddlog/BD_RR/refs/heads/main/Fish_PNG/';
+function assetImg(type, name) {
+    const map = type === 'bait' ? BAIT_IMG : LURE_IMG;
+    const file = map[name];
+    if (!file) return '';
+    return IS_LOCAL_ASSETS
+        ? 'assets/' + (type === 'bait' ? 'baits' : 'lures') + '/' + file
+        : GITHUB_ASSET_BASE + (type === 'bait' ? 'Baits_PNG' : 'Lures_PNG') + '/' + file;
+}
+function canonicalizeNames(arr, type) {
+    const canon = type === 'bait' ? BAIT_ORDER : LURE_ORDER;
+    const baitSet = new Set(BAIT_ORDER);
+    const lureSet = new Set(LURE_ORDER);
+    const out = [];
+    (arr || []).forEach(x => {
+        if (typeof x !== 'string') return;
+        const al = type === 'bait' ? BAIT_ALIAS : LURE_ALIAS;
+        let n = al[x] || x;
+        n = n.trim();
+        if (!n) return;
+        /* наживки из старых блёсен переезжают в наживки (кроме блёсен с совпадающими именами) */
+        if (type === 'lure' && baitSet.has(n) && !lureSet.has(n)) return; /* канонические блесны (Нерка, Рак) из наживок уезжают в блесны */ if (type === 'bait' && lureSet.has(n) && !baitSet.has(n)) return;
+        if (out.indexOf(n) === -1) out.push(n);
+    });
+    const idx = new Map(canon.map((n, i) => [n, i]));
+    out.sort((a, b) => {
+        const ia = idx.has(a) ? idx.get(a) : 9999;
+        const ib = idx.has(b) ? idx.get(b) : 9999;
+        return ia - ib; /* стабильная сортировка: пользовательские дополнения остаются в конце */
+    });
+    return out;
+}
+function applyCanonicalDb(d) {
+    if (!d || typeof d !== 'object') return d;
+    const mergedBaits = [].concat(d.baits || []);
+    const moved = (d.lures || []).filter(n => BAIT_ALIAS[n] || BAIT_ORDER.indexOf(n) !== -1);
+    d.baits = canonicalizeNames(mergedBaits.concat(moved, BAIT_ORDER), 'bait');
+    d.lures = canonicalizeNames((d.lures || []).concat(LURE_ORDER), 'lure');
+    (d.fish || []).forEach(f => {
+        (f.spots || []).forEach(s => {
+            if (Array.isArray(s.baits)) s.baits = [...new Set(s.baits.map(b => BAIT_ALIAS[b] || b))];
+        });
+        if (Array.isArray(f.nobite)) f.nobite = f.nobite.map(nb => Object.assign({}, nb, { bait: BAIT_ALIAS[nb.bait] || nb.bait }));
+    });
+    return d;
+}
+
 const fbConfigAvailable = FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey.indexOf('ВАШ') === -1;
 /* === РОЛИ УЧЁТНЫХ ЗАПИСЕЙ ===
    admin  — редактирование базы + модерация чата
@@ -814,13 +994,13 @@ function rfBaitTag(name) {
     if (db.lures && db.lures.indexOf(name) !== -1) return '<span class="rf-tag lure rf-goto" data-tab="lures" data-name="' + n + '">' + n + '</span>';
     return '<span class="rf-tag bait rf-goto" data-tab="baits" data-name="' + n + '">' + n + '</span>';
 }
-function createCard(title, subtitle, bodyHtml, editCallback, tailHtml) {
+function createCard(title, subtitle, bodyHtml, editCallback, tailHtml, iconHtml) {
     const card = document.createElement('div');
     card.className = 'rf-card';
     card.innerHTML = `
         <div class="rf-card-header">
             <div>
-                <h4 class="rf-card-title">${esc(title)}</h4>
+                <h4 class="rf-card-title">${iconHtml || ''}${esc(title)}</h4>
                 ${subtitle ? `<div class="rf-card-stats">${subtitle}</div>` : ''}
             </div>
             <div style="color:#666; font-size:12px; transition: transform 0.2s;">▼</div>
@@ -897,7 +1077,10 @@ function renderCatchItems(itemsList, gridId, searchTerm, type) {
             bodyHtml += '<div style="color:#666;">Нет данных о поимке.</div>';
         }
         bodyHtml += '</div>';
-        const card = createCard(item, '', bodyHtml, `openForm('${type}', '${item}')`);
+        const imgPath = assetImg(type, item);
+        const fb = IS_LOCAL_ASSETS ? (GITHUB_ASSET_BASE + (type === 'bait' ? 'Baits_PNG' : 'Lures_PNG') + '/' + ((type === 'bait' ? BAIT_IMG[item] : LURE_IMG[item]) || '')) : '';
+        const iconHtml = imgPath ? '<img class="rf-item-ico" src="' + imgPath + '" alt="" data-fb="' + fb + '" onerror="var f=this.getAttribute(\'data-fb\');if(f){this.setAttribute(\'data-fb\',\'\');this.src=f;}else{this.style.display=\'none\';}">' : '';
+        const card = createCard(item, '', bodyHtml, `openForm('${type}', '${item}')`, null, iconHtml);
         grid.appendChild(card);
     });
     if (grid.children.length === 0) grid.innerHTML = '<p style="color:#888; grid-column: 1/-1; text-align:center;">Ничего не найдено.</p>';
@@ -2139,8 +2322,7 @@ function normalizeDb(raw, fallback) {
             .filter(n => n && n.bait && n.location && n.spot)
             .map(n => ({ bait: String(n.bait), location: String(n.location), spot: String(n.spot) }))
     })).filter((f, i, arr) => arr.findIndex(x => x.id === f.id) === i);
-    out.baits = [...new Set((out.baits || []).map(b => String(b).trim()).filter(Boolean))];
-    out.lures = [...new Set((out.lures || []).map(b => String(b).trim()).filter(Boolean))];
+    applyCanonicalDb(out);
 
 
     out.pits = {};
