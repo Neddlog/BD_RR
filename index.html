@@ -361,7 +361,7 @@
                     <span id="rfSizeValue">100%</span>
                 </div>
                 <button class="rf-btn rf-btn-secondary rf-refresh-btn" id="rfRefreshFrame" type="button" title="Обновить страницу игры">⟳ Обновить</button>
-                <span class="rf-db-badge" id="rfDbBadge" title="Статус базы знаний">База: локальная</span><span class="rf-db-badge" id="rfVerBadge" title="Версия сборки">v4.4.7</span>
+                <span class="rf-db-badge" id="rfDbBadge" title="Статус базы знаний">База: локальная</span><span class="rf-db-badge" id="rfVerBadge" title="Версия сборки">v4.4.8</span>
                 <button class="rf-btn rf-btn-secondary" id="rfSyncFromCloud" type="button" title="Загрузить данные из облака в локальную копию">⟲ Синхронизация с БД</button>
                 <button class="rf-btn rf-btn-secondary" id="rfBackupBtn" type="button" title="Скачать резервную копию базы (JSON)" style="display:none">💾 Копия</button>
                 <button class="rf-btn rf-btn-secondary" id="rfRestoreBtn" type="button" title="Восстановить базу из файла копии" style="display:none">♻ Восстановить</button>
@@ -2484,7 +2484,7 @@ let rfSessionRef = null;
 let rfSessionBeat = null;
 let rfSessionKick = null;
 let rfSessionOnDisc = null;
-const RF_SESSION_FRESH = 15 * 60 * 1000;
+const RF_SESSION_KEEP = 7 * 24 * 60 * 60 * 1000;
 
 window.rfSessionsStop = function () {
     if (rfSessionBeat) { clearInterval(rfSessionBeat); rfSessionBeat = null; }
@@ -2505,26 +2505,37 @@ window.rfSessionsStart = async function (uid) {
         const roleSnap = await firebase.database().ref('roles/' + uid).once('value').catch(() => null);
         const isAdmin = roleSnap && roleSnap.val() === 'admin';
         const now = Date.now();
+        // устройство запоминаем: запись сессии живёт, пока живёт вход на устройстве
+        let savedId = null;
+        try { savedId = localStorage.getItem('rfSess_' + uid); } catch (e) {}
         const snap = await ref.once('value').catch(() => null);
         let list = snap && snap.exists() ? Object.entries(snap.val() || {}) : [];
-        // чистим протухшие записи — база не копит мусор
-        const stale = list.filter(([, s]) => !s || typeof s.lastActive !== 'number' || now - s.lastActive >= RF_SESSION_FRESH);
+        // чистим только совсем старые записи (старше 7 суток) — база не копит мусор
+        const stale = list.filter(([k, s]) => k !== savedId && (!s || typeof s.lastActive !== 'number' || now - s.lastActive >= RF_SESSION_KEEP));
         if (stale.length) {
             const upd = {};
             stale.forEach(([k]) => { upd[k] = null; });
             await ref.update(upd).catch(() => {});
             list = list.filter(([k]) => !stale.some(([sk]) => sk === k));
         }
-        // живые сессии, от старой к новой
-        const actives = list
-            .filter(([, s]) => s && typeof s.lastActive === 'number' && now - s.lastActive < RF_SESSION_FRESH)
-            .sort((a, b) => a[1].lastActive - b[1].lastActive);
-        if (!isAdmin && actives.length >= 2) {
-            const upd = {};
-            actives.slice(0, actives.length - 1).forEach(([k]) => { upd[k] = null; });
-            await ref.update(upd).catch(() => {});
+        // монопольный режим: обычный пользователь выбивает все другие устройства,
+        // админ может сидеть с нескольких устройств
+        if (!isAdmin) {
+            const others = list.filter(([k]) => k !== savedId);
+            if (others.length) {
+                const upd = {};
+                others.forEach(([k]) => { upd[k] = null; });
+                await ref.update(upd).catch(() => {});
+                list = list.filter(([k]) => !others.some(([ok]) => ok === k));
+            }
         }
-        rfSessionId = ref.push().key;
+        // продолжаем запись своего устройства, если она жива, иначе создаём новую
+        if (savedId && list.some(([k]) => k === savedId)) {
+            rfSessionId = savedId;
+        } else {
+            rfSessionId = ref.push().key;
+            try { localStorage.setItem('rfSess_' + uid, rfSessionId); } catch (e) {}
+        }
         rfSessionRef = ref.child(rfSessionId);
         await rfSessionRef.set({
             started: firebase.database.ServerValue.TIMESTAMP,
@@ -2534,14 +2545,14 @@ window.rfSessionsStart = async function (uid) {
         rfSessionBeat = setInterval(() => {
             rfSessionRef.child('lastActive').set(firebase.database.ServerValue.TIMESTAMP).catch(() => {});
         }, 60000);
-        rfSessionOnDisc = rfSessionRef.onDisconnect();
-        rfSessionOnDisc.remove().catch(() => {});
         rfSessionKick = function () {
             rfSessionsStop();
             try { sessionStorage.setItem('rfKickMsg', '1'); } catch (e) {}
             try { firebase.auth().signOut().catch(() => {}); } catch (e) {}
             location.reload();
         };
+        // выкидывает только реальный захват сессии другим устройством;
+        // потеря связи (фон APK, пауза) сессию больше не завершает
         rfSessionRef.on('value', s => { if (!s.exists() && rfSessionKick) rfSessionKick(); });
     } catch (e) { console.warn('Сессии:', e); }
 };
